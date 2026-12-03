@@ -44,7 +44,7 @@ pip install -e ".[dev]"          # from this directory
 ```bash
 maestro demo                     # runs a full supervisor→workers→synthesis swarm, offline
 maestro demo --stream --usage    # …streaming its tokens, and costing the run
-maestro topologies               # sequential | parallel | supervisor | debate | router
+maestro topologies               # sequential | parallel | supervisor | debate | router | system1
 maestro providers                # which backends are configured right now
 maestro prices                   # the token price table used for cost totals
 maestro validate examples/research_swarm.yaml
@@ -75,6 +75,7 @@ Orchestrator ──reads──▶ Spec (YAML/JSON/dict)
     canonical swarm).
   - `debate` — debaters argue across rounds; an optional judge decides.
   - `router` — pick the single best specialist and run only it.
+  - `system1` — fast System 1 decision/triage model (or ensemble/router into System 2 specialists).
 
 ## Writing a swarm spec
 
@@ -216,8 +217,8 @@ Both ship non-interactive entry points, so they drop straight into a swarm:
 If they live in their own virtualenvs, point MAESTRO at the right interpreter:
 
 ```bash
-export MAESTRO_ISAAC_CMD="C:/Users/mathe/Documents/Code/I.S.A.A.C/.venv/Scripts/python.exe -m isaac agent"
-export MAESTRO_OLIVIA_CMD="C:/Users/mathe/Documents/Code/O.L.I.V.I.A/.venv/Scripts/python.exe -m olivia ask"
+export MAESTRO_ISAAC_CMD="/path/to/I.S.A.A.C/.venv/bin/python -m isaac agent"
+export MAESTRO_OLIVIA_CMD="/path/to/O.L.I.V.I.A/.venv/bin/python -m olivia ask"
 maestro run examples/isaac_olivia_swarm.yaml "Solve a novel ARC task, then teach it."
 ```
 
@@ -252,7 +253,7 @@ not expose its stdio process to untrusted callers.
 
 ## Examples
 
-Fifteen bundled specs, covering every topology (`maestro examples` lists them):
+Seventeen bundled specs, covering every topology (`maestro examples` lists them):
 
 | Spec | Shows |
 |---|---|
@@ -284,7 +285,7 @@ src/maestro/
   providers/     anthropic · openai(-compat) · ollama · echo · null  (stdlib transport)
                  complete() · complete_stream() · native tool calling
   agents/        llm · cli · mcp · isaac/olivia presets · registry
-  topologies/    sequential · parallel · supervisor · debate · router
+  topologies/    sequential · parallel · supervisor · debate · router · system1
   swarm/         Swarm · Blackboard · Message · RunContext
   orchestrator/  Spec (parse/validate) · Orchestrator
   tools/         built-in tools · one declaration, adapted per provider
