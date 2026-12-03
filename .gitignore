@@ -25,3 +25,11 @@ Thumbs.db
 # Local config & secrets
 .env
 *.local.json
+
+# Generated debate validation reports
+reports/
+
+# Local scan reports and other generated files
+bandit_report*.json
+uv.lock
+/swarm.yaml
