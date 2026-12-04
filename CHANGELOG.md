@@ -4,7 +4,7 @@ All notable changes to M.A.E.S.T.R.O. are documented here.
 
 ## [Unreleased]
 
-## [0.3.0] ? 2026-12-04
+## [0.3.0] — 2026-12-04
 
 ### Added
 
