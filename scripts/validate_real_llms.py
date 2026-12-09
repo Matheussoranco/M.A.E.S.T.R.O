@@ -93,7 +93,6 @@ def run_debate(spec_path: str, task: str) -> tuple[bool, str, str]:
     orch = Orchestrator.from_file(spec_path)
     print(f"[validate] Swarm loaded:\n{orch.describe()}")
 
-    # Check availability
     avail = orch.availability()
     unavailable = [name for name, ok in avail.items() if not ok]
     if unavailable:
@@ -104,10 +103,8 @@ def run_debate(spec_path: str, task: str) -> tuple[bool, str, str]:
     print(f"[validate] All {len(avail)} agents available. Starting debate...")
     print(f"[validate] Task: {task}")
 
-    # Run with trace enabled
     result = orch.run(task, trace=True)
 
-    # Build markdown report
     timestamp = datetime.now().isoformat(timespec="seconds")
     date_str = datetime.now().strftime("%Y-%m-%d")
 
@@ -143,7 +140,6 @@ def run_debate(spec_path: str, task: str) -> tuple[bool, str, str]:
             md_lines.append(f"**Meta:** `{r.meta}`")
             md_lines.append("")
 
-    # Trace
     if result.tracer:
         md_lines.append("## Execution Trace")
         md_lines.append("")
@@ -152,7 +148,6 @@ def run_debate(spec_path: str, task: str) -> tuple[bool, str, str]:
         md_lines.append("```")
         md_lines.append("")
 
-    # Usage / Cost
     md_lines.append("## Token Usage & Cost")
     md_lines.append("")
     md_lines.append("```")
@@ -162,7 +157,6 @@ def run_debate(spec_path: str, task: str) -> tuple[bool, str, str]:
 
     markdown_report = "\n".join(md_lines)
 
-    # Build JSONL record
     jsonl_record = {
         "timestamp": timestamp,
         "date": date_str,
@@ -200,7 +194,6 @@ def run_decision_pipeline(spec_path: str) -> dict:
     orch = Orchestrator.from_file(spec_path)
     print(f"[validate] Swarm loaded:\n{orch.describe()}")
 
-    # Check availability
     avail = orch.availability()
     unavailable = [name for name, ok in avail.items() if not ok]
     if unavailable:
@@ -221,10 +214,8 @@ def run_decision_pipeline(spec_path: str) -> dict:
         print(f"[validate] Test {i}/10 [{category}]: {prompt[:60]}...")
         print(f"[validate]   Expected: {expected}")
 
-        # Run with trace enabled
         result = orch.run(prompt, trace=True)
 
-        # Extract routed agent from trace
         routed_agent = None
         if result.tracer:
             for event in result.tracer.to_list():
@@ -283,7 +274,6 @@ def generate_debate_report(
     """Generate markdown and JSONL reports for debate validation."""
     base_name = f"debate_validation_{date_str}_{time_str}"
 
-    # Markdown report
     md_lines = [
         f"# Debate Swarm Validation Report — {date_str}",
         "",
@@ -316,18 +306,15 @@ def generate_debate_report(
             md_lines.append(f"**Meta:** `{r.get('meta')}`")
             md_lines.append("")
 
-    # Trace
     if validation_result.get("trace"):
         md_lines.append("## Execution Trace")
         md_lines.append("")
         md_lines.append("```")
-        # Render trace - simplified
         for event in validation_result["trace"]:
             md_lines.append(f"{event.get('event', '?')}: {event.get('detail', '')}")
         md_lines.append("```")
         md_lines.append("")
 
-    # Usage / Cost
     md_lines.append("## Token Usage & Cost")
     md_lines.append("")
     md_lines.append("```")
@@ -338,7 +325,6 @@ def generate_debate_report(
 
     markdown_report = "\n".join(md_lines)
 
-    # JSONL record
     jsonl_line = json.dumps(validation_result, ensure_ascii=False)
 
     md_path = output_dir / f"{base_name}.md"
@@ -360,7 +346,6 @@ def generate_decision_pipeline_report(
     """Generate markdown and JSONL reports for decision pipeline validation."""
     base_name = f"decision_pipeline_validation_{date_str}_{time_str}"
 
-    # Markdown report
     md_lines = [
         f"# Decision Pipeline Validation Report — {date_str}",
         "",
@@ -386,7 +371,6 @@ def generate_decision_pipeline_report(
             md_lines.append(f"**Output preview:** {r['final_output']}")
         md_lines.append("")
 
-    # Trace summary
     md_lines.append("## Trace Summary")
     md_lines.append("")
     for r in validation_result["results"]:
@@ -397,7 +381,6 @@ def generate_decision_pipeline_report(
 
     markdown_report = "\n".join(md_lines)
 
-    # JSONL record
     jsonl_record = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "date": date_str,
@@ -471,7 +454,6 @@ def main():
     )
     args = parser.parse_args()
 
-    # Default specs per mode
     default_specs = {
         "debate": "examples/debate_swarm.yaml",
         "router": "examples/decision_pipeline.yaml",
@@ -496,7 +478,6 @@ def main():
             print("[validate] Debate run failed.")
             sys.exit(1)
 
-        # Write reports
         if not args.no_md or not args.no_jsonl:
             md_path, jsonl_path = generate_debate_report(
                 {
@@ -532,7 +513,6 @@ def main():
             print("[validate] Validation failed.")
             sys.exit(1)
 
-        # Write reports
         if not args.no_md or not args.no_jsonl:
             md_path, jsonl_path = generate_decision_pipeline_report(
                 validation_result, output_dir, date_str, time_str

@@ -35,7 +35,6 @@ class SwarmResult:
     def ok(self) -> bool:
         return not self.error and bool(self.final.strip())
 
-    # -- token & cost accounting ---------------------------------------------
     def usage_totals(self, prices: dict[str, tuple[float, float]] | None = None) -> UsageTotals:
         """Roll the run's backend calls up into one token/cost report.
 
@@ -79,7 +78,6 @@ class Topology(abc.ABC):
     def run(self, task: str, agents: list[Agent], context: RunContext) -> SwarmResult:
         """Execute the swarm over *agents* for *task* and return the result."""
 
-    # Shared helper.
     @staticmethod
     def _worker_agents(agents: list[Agent], exclude: set[str]) -> list[Agent]:
         return [a for a in agents if a.name not in exclude]

@@ -83,7 +83,6 @@ def run_routing_test(spec_path: str, test_cases: list[dict]) -> dict:
     orch = Orchestrator.from_file(spec_path)
     print(f"[validate] Swarm loaded:\n{orch.describe()}")
 
-    # Check availability
     avail = orch.availability()
     unavailable = [name for name, ok in avail.items() if not ok]
     if unavailable:
@@ -104,10 +103,8 @@ def run_routing_test(spec_path: str, test_cases: list[dict]) -> dict:
         print(f"[validate] Test {i}/10 [{category}]: {prompt[:60]}...")
         print(f"[validate]   Expected: {expected}")
 
-        # Run with trace enabled
         result = orch.run(prompt, trace=True)
 
-        # Extract routed agent from trace
         routed_agent = None
         if result.tracer:
             for event in result.tracer.to_list():
@@ -163,7 +160,6 @@ def generate_report(
     """Generate markdown and JSONL reports."""
     base_name = f"decision_pipeline_validation_{date_str}_{time_str}"
 
-    # Markdown report
     md_lines = [
         f"# Decision Pipeline Validation Report — {date_str}",
         "",
@@ -189,7 +185,6 @@ def generate_report(
             md_lines.append(f"**Output preview:** {r['final_output']}")
         md_lines.append("")
 
-    # Trace summary
     md_lines.append("## Trace Summary")
     md_lines.append("")
     for r in validation_result["results"]:
@@ -200,7 +195,6 @@ def generate_report(
 
     markdown_report = "\n".join(md_lines)
 
-    # JSONL record
     jsonl_record = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "date": date_str,
@@ -278,7 +272,6 @@ def main():
         print("[validate] Validation failed.")
         sys.exit(1)
 
-    # Write reports
     if not args.no_md or not args.no_jsonl:
         md_path, jsonl_path = generate_report(validation_result, output_dir, date_str, time_str)
         if not args.no_md:

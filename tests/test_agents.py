@@ -11,8 +11,6 @@ from maestro.tools.builtin import builtin_tools
 
 
 class ScriptedClient(LLMClient):
-    """Returns queued responses in order — for driving the tool loop in tests."""
-
     name = "scripted"
 
     def __init__(self, outputs):
@@ -33,7 +31,6 @@ def test_llm_agent_produces_output():
     res = agent.run("summarize the news", ctx)
     assert res.ok()
     assert "summarize" in res.output
-    # It should have posted itself onto the blackboard.
     assert any(m.sender == "writer" for m in ctx.blackboard.messages())
 
 
@@ -98,12 +95,10 @@ def test_external_presets_build():
     olivia = olivia_agent()
     assert isaac.kind == "cli" and isaac.name == "isaac"
     assert olivia.kind == "cli" and olivia.name == "olivia"
-    # mcp mode yields an MCP adapter.
     assert isaac_agent(mode="mcp").kind == "mcp"
 
 
 def test_windows_cmd(monkeypatch):
-    """Olivia must preserve the integral MAESTRO_OLIVIA_CMD; CLI must keep C:\\ paths."""
     import os as _os
 
     from maestro.agents.cli_agent import split_command

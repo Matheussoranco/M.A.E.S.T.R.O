@@ -12,12 +12,10 @@ providers:
     provider: ollama
     model: llama3.1
   laya:
-    # Provider for Laya agent (uses local model)
     provider: ollama
     model: llama3.1  # Not used by Laya agent but required by spec
 
 agents:
-  # System 1: Fast decision model for routing
   - name: router
     type: laya
     role: router
@@ -41,7 +39,6 @@ agents:
         type: noul
         instructions: "Does this task require external tools (search, code execution, API)?"
 
-  # System 2: Specialist agents (receive routed tasks from supervisor)
   - name: coder
     type: llm
     provider: local

@@ -6,7 +6,6 @@ description: "Sequential pipeline: classify -> execute -> evaluate"
 topology: sequential
 
 agents:
-  # Stage 1: System 1 classifier routes the task
   - name: classifier
     type: laya
     role: router
@@ -30,14 +29,12 @@ agents:
         type: noul
         instructions: "Does this require tools (search, code execution)?"
 
-  # Stage 2: System 2 specialist does the work (placeholder - uses echo backend)
   - name: specialist
     type: llm
     provider: echo
     role: executor
     system_prompt: "You are a specialist. Execute the task based on the classification."
 
-  # Stage 3: System 1 evaluator checks the result
   - name: evaluator
     type: laya
     role: quality-checker

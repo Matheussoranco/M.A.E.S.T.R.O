@@ -24,12 +24,7 @@ DEFAULT_MODEL = "gpt-4o-mini"
 
 
 def to_messages(messages: list[dict], system: str = "") -> list[dict]:
-    """Translate MAESTRO's neutral history into chat-completions messages.
-
-    Assistant tool calls become the ``tool_calls`` array (arguments serialized
-    to a JSON *string*, as the dialect requires) and each result becomes its own
-    ``{"role": "tool", "tool_call_id": …}`` message.
-    """
+    """Translate MAESTRO's neutral history into chat-completions messages."""
     chat: list[dict] = []
     if system:
         chat.append({"role": "system", "content": system})
@@ -113,7 +108,6 @@ class OpenAICompatClient(LLMClient):
     def available(self) -> bool:
         return True if not self._require_key else bool(self.api_key)
 
-    # -- request construction -------------------------------------------------
     def _payload(self, messages, system, max_tokens, temperature, tools) -> dict:
         payload: dict = {
             **self.options,
@@ -138,7 +132,6 @@ class OpenAICompatClient(LLMClient):
             error="OPENAI_API_KEY not set",
         )
 
-    # -- completion -----------------------------------------------------------
     def complete(
         self, messages, system="", max_tokens=None, temperature=None, tools=None
     ) -> LLMResponse:
@@ -198,7 +191,6 @@ class OpenAICompatClient(LLMClient):
             stop_reason=stop_reason,
         )
 
-    # -- streaming ------------------------------------------------------------
     def complete_stream(
         self, messages, system="", max_tokens=None, temperature=None, tools=None
     ) -> Iterator[StreamEvent]:

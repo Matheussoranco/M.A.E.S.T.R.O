@@ -15,7 +15,6 @@ logger = logging.getLogger("maestro.config")
 
 
 def _env(*names: str, default: str = "") -> str:
-    """Return the first non-empty environment variable among *names*."""
     for name in names:
         val = os.environ.get(name)
         if val:
@@ -52,7 +51,6 @@ def _default_stub_fallback() -> bool:
 
 
 def _env_float(name: str, default: float) -> float:
-    """Parse ``os.environ[name]`` as float, falling back to *default*."""
     raw = os.environ.get(name)
     if raw is None or not raw.strip():
         return default
@@ -64,7 +62,6 @@ def _env_float(name: str, default: float) -> float:
 
 
 def _env_int(name: str, default: int) -> int:
-    """Parse ``os.environ[name]`` as int, falling back to *default*."""
     raw = os.environ.get(name)
     if raw is None or not raw.strip():
         return default
@@ -77,12 +74,7 @@ def _env_int(name: str, default: int) -> int:
 
 @dataclass
 class Settings:
-    """Resolved runtime configuration.
-
-    Instances read the process environment once, at construction time.  Call
-    :func:`reload` (or build a fresh :class:`Settings`) after mutating ``os.environ``
-    in tests.
-    """
+    """Resolved runtime configuration."""
 
     # Default provider used when a swarm/agent does not name one explicitly.
     default_provider: str = field(default_factory=lambda: _env("MAESTRO_PROVIDER", default="echo"))
@@ -96,7 +88,6 @@ class Settings:
         default_factory=lambda: _env("MAESTRO_OPENAI_API_KEY", "OPENAI_API_KEY")
     )
 
-    # Endpoints for local / self-hosted back-ends.
     ollama_base_url: str = field(
         default_factory=lambda: _env(
             "MAESTRO_OLLAMA_BASE_URL", "OLLAMA_HOST", default="http://localhost:11434"
@@ -127,7 +118,6 @@ class Settings:
     # remains deterministic without extra env setup.
     allow_stub_fallback: bool = field(default_factory=_default_stub_fallback)
 
-    # Per-request ceilings.
     request_timeout: float = field(default_factory=lambda: _env_float("MAESTRO_TIMEOUT", 120.0))
     max_tokens: int = field(default_factory=lambda: _env_int("MAESTRO_MAX_TOKENS", 1024))
 

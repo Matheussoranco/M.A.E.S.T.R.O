@@ -17,7 +17,6 @@ class Blackboard:
         self._facts: dict[str, object] = {}
         self._log: list[Message] = []
 
-    # -- named facts ----------------------------------------------------------
     def set(self, key: str, value: object) -> None:
         with self._lock:
             self._facts[key] = value
@@ -30,7 +29,6 @@ class Blackboard:
         with self._lock:
             return dict(self._facts)
 
-    # -- message log ----------------------------------------------------------
     def post(self, message: Message) -> None:
         with self._lock:
             self._log.append(message)
@@ -44,12 +42,7 @@ class Blackboard:
             return "\n".join(m.short(width) for m in self._log)
 
     def snapshot(self) -> Blackboard:
-        """Return an isolated copy of the current working memory.
-
-        A snapshot is used at the start of fan-out work: workers may read the
-        same initial state, but one worker cannot change another worker's prompt
-        halfway through a run.
-        """
+        """Return an isolated copy of the current working memory."""
         copy = Blackboard()
         with self._lock:
             copy._facts = dict(self._facts)

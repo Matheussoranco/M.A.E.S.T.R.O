@@ -43,11 +43,7 @@ _PRICES: dict[str, tuple[float, float]] = {
 
 
 def register_price(model: str, input_per_mtok: float, output_per_mtok: float) -> None:
-    """Teach MAESTRO what *model* costs, in dollars per million tokens.
-
-    Use this for local models (where the honest answer is often ``0.0``), for
-    gateways with their own rate card, or to correct a stale built-in price.
-    """
+    """Teach MAESTRO what *model* costs, in dollars per million tokens."""
     _PRICES[model.strip().lower()] = (float(input_per_mtok), float(output_per_mtok))
 
 
@@ -69,11 +65,7 @@ def known_prices() -> dict[str, tuple[float, float]]:
 
 @dataclass(frozen=True)
 class Usage:
-    """What one backend call consumed.
-
-    ``None`` token counts mean the provider reported nothing — the call still
-    happened, we simply cannot say how large it was.
-    """
+    """What one backend call consumed."""
 
     provider: str = ""
     model: str = ""
@@ -132,12 +124,10 @@ class UsageTotals:
     calls: int = 0
     #: Calls whose provider reported no token counts at all.
     unmeasured_calls: int = 0
-    #: Measured calls whose model has no known price.
     unpriced_calls: int = 0
     per_agent: dict[str, UsageTotals] = field(default_factory=dict)
     per_provider: dict[str, UsageTotals] = field(default_factory=dict)
 
-    # -- properties -----------------------------------------------------------
     @property
     def total_tokens(self) -> int:
         return self.input_tokens + self.output_tokens
@@ -154,15 +144,10 @@ class UsageTotals:
 
     @property
     def cost(self) -> float | None:
-        """Total cost, or ``None`` when no call could be priced at all.
-
-        A partial figure (some calls priced, some not) is still returned — check
-        :attr:`cost_complete` to know whether it is the whole bill.
-        """
+        """Total cost, or ``None`` when no call could be priced at all."""
         priced = self.calls - self.unmeasured_calls - self.unpriced_calls
         return self.cost_usd if priced > 0 else None
 
-    # -- construction ---------------------------------------------------------
     def add(self, usage: Usage, prices: dict[str, tuple[float, float]] | None = None) -> None:
         """Fold one call into this total (flat — no per-agent/provider split)."""
         self.calls += 1
@@ -193,7 +178,6 @@ class UsageTotals:
                 totals.per_provider.setdefault(key, cls()).add(usage, prices)
         return totals
 
-    # -- presentation ---------------------------------------------------------
     def as_dict(self) -> dict[str, object]:
         return {
             "input_tokens": self.input_tokens,

@@ -68,9 +68,7 @@ def test_from_file_json_roundtrip(tmp_path):
     assert spec.validate() == []
 
 
-# --------------------------------------------------------------------------- #
 # The bundled examples are documentation people copy — keep them working.
-# --------------------------------------------------------------------------- #
 
 
 def _example_paths() -> list[Path]:
@@ -89,7 +87,6 @@ def test_bundled_example_is_valid(path):
 
 
 def test_examples_cover_every_topology():
-    """Each topology needs at least one worked example to copy from."""
     pytest.importorskip("yaml", reason="most example specs are YAML")
     from maestro.topologies import TOPOLOGIES
 

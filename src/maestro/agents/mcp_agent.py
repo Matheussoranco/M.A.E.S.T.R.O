@@ -85,7 +85,6 @@ class MCPAgent(Agent):
             )
         return self._finish(context, AgentResult(self.name, self.role, output=text))
 
-    # -- stdio JSON-RPC plumbing ---------------------------------------------
     def _call_tool(self, task: str) -> str:
         # Mesmo filtro do CLIAgent: ambiente mínimo + allowlist, sem vazar
         # secrets do pai (*KEY/*TOKEN*/etc). Nunca herda os.environ cru.
@@ -188,8 +187,6 @@ class _MCPError(RuntimeError):
 
 
 class _LineReader(threading.Thread):
-    """Reads a pipe line-by-line into a queue so we can apply timeouts."""
-
     def __init__(self, stream) -> None:
         super().__init__(daemon=True)
         self._stream = stream

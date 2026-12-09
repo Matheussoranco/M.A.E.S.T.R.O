@@ -22,9 +22,7 @@ from maestro.providers._http import post_json
 from maestro.swarm.context import RunContext
 from maestro.telemetry.usage import Usage
 
-# -----------------------------------------------------------------------------
 # Decision primitives (match TypeSafe Jev / Laya wire protocol)
-# -----------------------------------------------------------------------------
 
 
 @dataclass
@@ -77,7 +75,7 @@ class ScoreAnswer:
 
 @dataclass
 class NoulAnswer:
-    noul: float  # P(true)
+    noul: float
 
 
 Answer = ChoiceAnswer | ScoreAnswer | NoulAnswer
@@ -127,11 +125,6 @@ class DecisionResult:
         return out
 
 
-# -----------------------------------------------------------------------------
-# Abstract decision agent base
-# -----------------------------------------------------------------------------
-
-
 class DecisionAgent(Agent):
     """Base class for System 1 decision-model agents.
 
@@ -155,13 +148,11 @@ class DecisionAgent(Agent):
         self.timeout = timeout
 
     def _get_questions(self, context: RunContext | None) -> dict[str, Question]:
-        """Extract questions from context or fall back to defaults."""
         if context and context.scratch.get("questions"):
             return context.scratch["questions"]
         return self.default_questions
 
     def _get_state(self, task: str, context: RunContext | None) -> str | dict | list:
-        """Extract state from task and context metadata."""
         # Allow state to be passed as structured data in metadata
         if context and "state" in context.scratch:
             return context.scratch["state"]
@@ -170,7 +161,6 @@ class DecisionAgent(Agent):
 
 
 def _question_payloads(questions: dict[str, Question]) -> dict[str, dict]:
-    """Convert Question dataclasses into the shared Laya/Jev wire dicts."""
     payloads: dict[str, dict] = {}
     for qid, q in questions.items():
         if isinstance(q, ChoiceQuestion):
@@ -196,7 +186,6 @@ def _question_payloads(questions: dict[str, Question]) -> dict[str, dict]:
 
 
 def _parse_answers(result: dict) -> dict[str, Answer]:
-    """Convert a Laya/Jev wire ``answers`` payload into typed Answers."""
     answers: dict[str, Answer] = {}
     for qid, ans in (result.get("answers") or {}).items():
         atype = ans.get("type")
@@ -220,17 +209,8 @@ def _parse_answers(result: dict) -> dict[str, Answer]:
     return answers
 
 
-# -----------------------------------------------------------------------------
-# Laya Agent (local PyTorch)
-# -----------------------------------------------------------------------------
-
-
 class LayaAgent(DecisionAgent):
-    """Laya System 1 decision model via local PyTorch.
-
-    Requires: `pip install laya` (pulls torch, transformers, huggingface_hub).
-    Downloads ~400-800MB model weights on first use (cached in ~/.cache/huggingface).
-    """
+    """Laya System 1 decision model via local PyTorch."""
 
     kind = "laya"
 
@@ -249,7 +229,6 @@ class LayaAgent(DecisionAgent):
         timeout: float = 30.0,
         preset: str | None = None,
     ) -> None:
-        # Apply preset if specified
         if preset and not default_questions:
             if preset in DECISION_PRESETS:
                 default_questions = DECISION_PRESETS[preset]()
@@ -278,7 +257,6 @@ class LayaAgent(DecisionAgent):
             return False
 
     def _get_router(self):
-        """Lazy-initialize the Laya Router."""
         if self._router is None:
             import laya
 
@@ -325,15 +303,12 @@ class LayaAgent(DecisionAgent):
         router = self._get_router()
 
         try:
-            # Prepare predict kwargs
             predict_kwargs = {}
             if self.model != "router":
                 predict_kwargs["model"] = self.model
 
-            # Run prediction
             result = router.predict(state, laya_questions, **predict_kwargs)
 
-            # Parse Laya result into our DecisionResult
             decision_result = DecisionResult(
                 answers=_parse_answers(result),
                 routing=result.get("routing"),
@@ -341,7 +316,6 @@ class LayaAgent(DecisionAgent):
                 model=result.get("model", ""),
             )
 
-            # Build output as JSON for blackboard
             output = decision_result.to_json()
 
             return self._finish(
@@ -378,17 +352,8 @@ class LayaAgent(DecisionAgent):
             )
 
 
-# -----------------------------------------------------------------------------
-# Laya ONNX Agent (local ONNX Runtime)
-# -----------------------------------------------------------------------------
-
-
 class LayaONNXAgent(DecisionAgent):
-    """Laya System 1 decision model via ONNX Runtime (no PyTorch at runtime).
-
-    Requires: `pip install laya[onnx]` or `pip install onnxruntime transformers huggingface_hub`.
-    Uses pre-exported ONNX model (~1.7GB fp32, can be INT8 quantized).
-    """
+    """Laya System 1 decision model via ONNX Runtime (no PyTorch at runtime)."""
 
     kind = "laya-onnx"
 
@@ -424,7 +389,6 @@ class LayaONNXAgent(DecisionAgent):
             return False
 
     def _get_agent(self):
-        """Lazy-initialize the ONNX Agent."""
         if self._agent is None:
             from laya.onnx_agent import ONNXAgent
 
@@ -473,7 +437,6 @@ class LayaONNXAgent(DecisionAgent):
             # ONNXAgent uses system_one API (matches Jev wire protocol)
             result = agent.system_one(state, laya_questions)
 
-            # Parse result
             decision_result = DecisionResult(
                 answers=_parse_answers(result),
                 usage=result.get("usage", {}),
@@ -515,18 +478,8 @@ class LayaONNXAgent(DecisionAgent):
             )
 
 
-# -----------------------------------------------------------------------------
-# Jev Agent (TypeSafe hosted API)
-# -----------------------------------------------------------------------------
-
-
 class JevAgent(DecisionAgent):
-    """TypeSafe Jev — hosted System 1 decision model via HTTP API.
-
-    Requires: `pip install typesafe-sdk` or direct HTTP calls.
-    Needs TYPESAFE_API_KEY environment variable.
-    ~70-500ms per call, no local model weights needed.
-    """
+    """TypeSafe Jev — hosted System 1 decision model via HTTP API."""
 
     kind = "jev"
 
@@ -552,7 +505,6 @@ class JevAgent(DecisionAgent):
         return bool(self.api_key)
 
     def _get_client(self):
-        """Lazy-initialize the Jev client."""
         if self._client is None:
             try:
                 from typesafe_sdk import TypeSafeClient
@@ -647,7 +599,6 @@ class JevAgent(DecisionAgent):
             )
 
     def _sdk_questions(self, questions: dict[str, Question]) -> dict:
-        """Convert Question dataclasses into typesafe-sdk query objects."""
         from typesafe_sdk import Choice, Noul, Score
 
         jev_questions = {}
@@ -663,7 +614,6 @@ class JevAgent(DecisionAgent):
         return jev_questions
 
     def _call_raw_http(self, state: Any, questions: dict) -> dict:
-        """Fallback raw HTTP call when typesafe-sdk not available."""
         payload = {
             "model": self.model,
             "state": state if isinstance(state, str) else json.dumps(state, ensure_ascii=False),
@@ -683,8 +633,6 @@ class JevAgent(DecisionAgent):
         return data
 
     def _parse_jev_result(self, result: Any) -> DecisionResult:
-        """Parse a typesafe-sdk response object (or dict, for newer SDKs)."""
-        # Handle both SDK response object and raw dict
         if hasattr(result, "answers"):
             answers_dict = result.answers
             usage = result.usage if hasattr(result, "usage") else {}
@@ -744,9 +692,7 @@ class JevAgent(DecisionAgent):
         return DecisionResult(answers=answers, usage=usage, model=model)
 
 
-# -----------------------------------------------------------------------------
 # Decision presets (matching Laya's built-in presets)
-# -----------------------------------------------------------------------------
 
 
 def triage_questions() -> dict[str, Question]:
@@ -873,7 +819,6 @@ def router_questions() -> dict[str, Question]:
     }
 
 
-# Map of preset names to question builders
 DECISION_PRESETS = {
     "triage": triage_questions,
     "email": email_questions,

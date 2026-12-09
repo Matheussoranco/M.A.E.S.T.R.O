@@ -14,7 +14,6 @@ def test_orchestrator_builds_and_runs_demo():
     assert res.ok()
     names = [r.name for r in res.per_agent]
     assert "lead" in names
-    # workers all present
     for w in ("researcher", "engineer", "critic"):
         assert w in names
 

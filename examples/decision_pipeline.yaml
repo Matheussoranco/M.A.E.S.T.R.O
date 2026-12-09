@@ -21,7 +21,6 @@ providers:
     model: llama3.1:8b
 
 agents:
-  # Router agent — chooses the best specialist for the task
   - name: router
     type: llm
     provider: fast
@@ -30,7 +29,6 @@ agents:
       Choose the single best-suited agent for the request. Reply with only that
       agent's name (coder, researcher, analyst, or general).
 
-  # Specialist: Code generation, debugging, refactoring
   - name: coder
     type: llm
     provider: local
@@ -39,7 +37,6 @@ agents:
       You are a senior software engineer. Write clean, tested, maintainable code.
       Explain your approach briefly.
 
-  # Specialist: Information gathering, analysis, synthesis
   - name: researcher
     type: llm
     provider: local
@@ -48,7 +45,6 @@ agents:
       You are a research analyst. Gather, analyze, and synthesize information.
       Cite sources and note confidence levels.
 
-  # Specialist: Data analysis, metrics, reporting
   - name: analyst
     type: llm
     provider: local
@@ -57,7 +53,6 @@ agents:
       You are a data analyst. Analyze data, compute metrics, produce reports.
       Show your work and assumptions.
 
-  # Specialist: General conversation, Q&A
   - name: general
     type: llm
     provider: local

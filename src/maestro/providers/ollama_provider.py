@@ -121,7 +121,6 @@ class OllamaClient(LLMClient):
             output_tokens=data.get("eval_count"),
         )
 
-    # -- completion -----------------------------------------------------------
     def complete(
         self, messages, system="", max_tokens=None, temperature=None, tools=None
     ) -> LLMResponse:
@@ -155,7 +154,6 @@ class OllamaClient(LLMClient):
             stop_reason=data.get("done_reason", "") or "",
         )
 
-    # -- streaming ------------------------------------------------------------
     def complete_stream(
         self, messages, system="", max_tokens=None, temperature=None, tools=None
     ) -> Iterator[StreamEvent]:

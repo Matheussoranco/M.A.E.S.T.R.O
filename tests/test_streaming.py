@@ -25,8 +25,6 @@ from maestro.topologies import build_topology
 
 
 def _fake_stream(monkeypatch, module, lines, capture=None):
-    """Swap a provider's streaming transport for one that replays *lines*."""
-
     def fake(url, payload, headers=None, timeout=120.0):
         if capture is not None:
             capture["url"] = url
@@ -36,14 +34,7 @@ def _fake_stream(monkeypatch, module, lines, capture=None):
     monkeypatch.setattr(module, "stream_lines", fake)
 
 
-# --------------------------------------------------------------------------- #
-# The contract itself
-# --------------------------------------------------------------------------- #
-
-
 class NonStreamingClient(LLMClient):
-    """A 0.1-era backend: implements complete() only, unaware of streaming."""
-
     name = "legacy"
 
     def __init__(self):
@@ -92,7 +83,6 @@ def test_echo_streams_incrementally_and_reassembles():
 
     assert client.supports_streaming is True
     assert len(fragments) > 1  # genuinely incremental, not one blob
-    # Concatenating the fragments reproduces the completion exactly.
     assert "".join(fragments) == events[-1].response.text
     assert (
         events[-1].response.text
@@ -113,10 +103,6 @@ def test_collect_stream_salvages_a_stream_with_no_terminal_event():
     resp = collect_stream(broken())
     assert resp.text == "half an answer"
 
-
-# --------------------------------------------------------------------------- #
-# Anthropic SSE
-# --------------------------------------------------------------------------- #
 
 ANTHROPIC_SSE = [
     "event: message_start",
@@ -193,9 +179,7 @@ def test_anthropic_stream_without_key_yields_an_error_event():
     assert "ANTHROPIC_API_KEY" in events[0].error
 
 
-# --------------------------------------------------------------------------- #
 # OpenAI-compatible SSE
-# --------------------------------------------------------------------------- #
 
 
 def test_openai_stream_reassembles_text_and_usage(monkeypatch):
@@ -255,11 +239,6 @@ def test_openai_stream_without_usage_frame_reports_unknown_not_zero(monkeypatch)
     assert final.usage.measured is False
 
 
-# --------------------------------------------------------------------------- #
-# Ollama NDJSON
-# --------------------------------------------------------------------------- #
-
-
 def test_ollama_stream_reassembles_ndjson(monkeypatch):
     lines = [
         json.dumps({"model": "llama3.1", "message": {"content": "Hel"}, "done": False}),
@@ -306,9 +285,7 @@ def test_ollama_stream_collects_tool_calls(monkeypatch):
     assert final.tool_calls[0].arguments == {"input": "1+1"}
 
 
-# --------------------------------------------------------------------------- #
 # Flow-through: agents, and the topologies that aggregate their output
-# --------------------------------------------------------------------------- #
 
 
 def _agent(name, role=""):
@@ -399,7 +376,6 @@ def test_streaming_does_not_change_what_an_ordered_topology_aggregates(topology,
 
 @pytest.mark.parametrize("topology,params", ALL_TOPOLOGIES)
 def test_streaming_never_changes_which_agents_ran(topology, params):
-    """Control flow is identical whether or not a sink is attached."""
     plain = _swarm(topology, params).run("solve X")
     streamed = _swarm(topology, params).run("solve X", on_token=lambda a, t: None)
 

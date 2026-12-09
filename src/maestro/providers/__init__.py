@@ -47,7 +47,6 @@ class ProviderSpec:
 
 
 def _normalize_provider(raw: object) -> str:
-    """Lower-case provider id only when it is a string (else fall back to echo)."""
     if isinstance(raw, str) and raw:
         return raw.lower().replace("-", "_")
     return "echo"

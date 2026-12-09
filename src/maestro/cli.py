@@ -113,7 +113,6 @@ def _emit_result(result, as_json: bool, usage: bool = False) -> None:
 
 
 def _token_printer(output=None):
-    """A sink that prints streamed fragments, tagging each change of speaker."""
     output = output or sys.stdout
     state = {"who": ""}
 
@@ -128,7 +127,6 @@ def _token_printer(output=None):
 
 
 def _run_swarm(orch, task: str, args):
-    """Run a swarm, honouring --stream, and return the result."""
     stream = getattr(args, "stream", False)
     if not stream:
         return orch.run(task, trace=not getattr(args, "no_trace", False))

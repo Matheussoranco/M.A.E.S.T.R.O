@@ -29,9 +29,7 @@ from maestro.orchestrator import Orchestrator
 from maestro.swarm.context import RunContext
 from maestro.telemetry.tracer import Tracer
 
-# -----------------------------------------------------------------------------
 # Request/Response models (match TypeSafe Jev /v1/systemone)
-# -----------------------------------------------------------------------------
 
 
 class NoulCriteria(BaseModel):
@@ -105,13 +103,8 @@ class SystemOneResponse(BaseModel):
     routing: dict[str, Any] | None = None
 
 
-# -----------------------------------------------------------------------------
-# FastAPI app
-# -----------------------------------------------------------------------------
-
 _log = logging.getLogger("maestro.system1_serve")
 
-# Global orchestrator (initialized at startup)
 _orchestrator: Orchestrator | None = None
 
 
@@ -159,7 +152,6 @@ async def list_models():
     """List available models — mirrors Jev's GET /v1/models."""
     if not _orchestrator:
         raise HTTPException(status_code=503, detail="Swarm not loaded")
-    # Return the decision agent's model info
     agent = _orchestrator.swarm.agents[0]
     model_name = getattr(agent, "model", "laya-router")
     return {
@@ -185,7 +177,6 @@ def system_one(
     api_key = os.environ.get("MAESTRO_SYSTEM1_API_KEY")
     _require_auth(api_key, authorization)
 
-    # Convert request to MAESTRO task + context
     state = request.state
     questions: dict[str, dict[str, Any]] = {}
 
@@ -210,7 +201,6 @@ def system_one(
                 qdict["labels"] = {"true": q.labels.true, "false": q.labels.false}
             questions[qid] = qdict
 
-    # Run via orchestrator with questions in metadata
     task = json.dumps(state, ensure_ascii=False) if not isinstance(state, str) else state
     tracer = Tracer()
     context = RunContext(
@@ -222,7 +212,6 @@ def system_one(
 
     result = _orchestrator.swarm.run(task, trace=True, on_token=None, stream=False, context=context)
 
-    # Parse the decision agent's JSON output
     if not result.per_agent:
         raise HTTPException(status_code=500, detail="No agent result")
 

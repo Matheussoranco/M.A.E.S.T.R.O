@@ -24,8 +24,6 @@ from maestro.topologies.base import SwarmResult
 
 
 class SilentClient(LLMClient):
-    """A backend that answers but reports no usage at all (many gateways do)."""
-
     name = "silent"
 
     def __init__(self, model: str = "mystery-1"):
@@ -40,8 +38,6 @@ class SilentClient(LLMClient):
 
 
 class MeteredClient(LLMClient):
-    """A backend that reports usage, including a genuine zero."""
-
     name = "metered"
 
     def __init__(self, model="claude-opus-5", input_tokens=1000, output_tokens=0):
@@ -64,11 +60,6 @@ class MeteredClient(LLMClient):
                 output_tokens=self._out,
             ),
         )
-
-
-# --------------------------------------------------------------------------- #
-# Usage: the tri-state
-# --------------------------------------------------------------------------- #
 
 
 def test_unreported_usage_is_unknown_not_zero():
@@ -98,11 +89,6 @@ def test_unmeasured_usage_has_no_cost_even_for_a_priced_model():
 def test_unpriced_model_has_unknown_cost_not_free():
     usage = Usage(provider="x", model="some-local-model", input_tokens=1_000_000)
     assert usage.cost() is None
-
-
-# --------------------------------------------------------------------------- #
-# Prices
-# --------------------------------------------------------------------------- #
 
 
 def test_price_lookup_is_a_substring_match():
@@ -139,11 +125,6 @@ def test_per_call_prices_override_the_table():
     usage = Usage(provider="x", model="claude-opus-5", input_tokens=1_000_000)
     assert usage.cost() == pytest.approx(5.0)
     assert usage.cost({"claude-opus-5": (1.0, 1.0)}) == pytest.approx(1.0)
-
-
-# --------------------------------------------------------------------------- #
-# UsageTotals: rollup
-# --------------------------------------------------------------------------- #
 
 
 def test_rollup_sums_and_breaks_down_by_agent_and_provider():
@@ -240,11 +221,6 @@ def test_render_warns_when_totals_are_incomplete():
     assert "reported no usage" in totals.render()
 
 
-# --------------------------------------------------------------------------- #
-# SwarmResult surface
-# --------------------------------------------------------------------------- #
-
-
 def test_swarm_result_surfaces_totals_from_a_real_run():
     agents = [
         LLMAgent("lead", MeteredClient(input_tokens=100, output_tokens=20), role="supervisor"),
@@ -260,7 +236,6 @@ def test_swarm_result_surfaces_totals_from_a_real_run():
 
 
 def test_discarded_calls_are_still_billed_and_still_counted():
-    """A supervisor's planning turn costs tokens even though its result is dropped."""
     agents = [
         LLMAgent("lead", MeteredClient(input_tokens=100, output_tokens=20), role="supervisor"),
         LLMAgent("w1", MeteredClient(input_tokens=10, output_tokens=1)),
@@ -338,11 +313,6 @@ def test_offline_echo_run_reports_tokens_but_unknown_cost():
 
     assert res.usage.tokens_complete is True
     assert res.usage.cost is None
-
-
-# --------------------------------------------------------------------------- #
-# Spec-declared prices
-# --------------------------------------------------------------------------- #
 
 
 def test_spec_prices_flow_into_the_rollup():

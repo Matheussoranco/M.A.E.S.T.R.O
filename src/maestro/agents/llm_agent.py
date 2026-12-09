@@ -79,7 +79,6 @@ class LLMAgent(Agent):
             return self.native_tools
         return bool(getattr(self.client, "supports_tools", False))
 
-    # -- prompt assembly ------------------------------------------------------
     def _system(self, native: bool) -> str:
         sys = self.system_prompt
         if self.tools and not native:
@@ -101,7 +100,6 @@ class LLMAgent(Agent):
         parts.append(f"Task: {task}")
         return [{"role": "user", "content": "\n\n".join(parts)}]
 
-    # -- backend call ---------------------------------------------------------
     def _call(
         self,
         messages: list[dict],
@@ -110,7 +108,6 @@ class LLMAgent(Agent):
         usage: list[Usage],
         tools: list[Tool] | None = None,
     ) -> LLMResponse:
-        """One backend call, streamed or not, with its usage recorded."""
         kwargs: dict = {
             "system": system,
             "max_tokens": self.max_tokens,
@@ -156,7 +153,6 @@ class LLMAgent(Agent):
             context.record_usage(self.name, response.usage)
         return response
 
-    # -- run ------------------------------------------------------------------
     def run(self, task: str, context: RunContext | None = None) -> AgentResult:
         if context is not None:
             context.tracer.emit("agent_start", name=self.name, detail=self.role)

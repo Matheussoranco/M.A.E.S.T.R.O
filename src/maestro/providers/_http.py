@@ -106,12 +106,6 @@ def validate_url(url: str) -> None:
 
 
 def _validate_endpoint(url: str) -> None:
-    """Validate configured endpoints; local/LAN model servers remain supported.
-
-    Specs are trusted executable configuration, not untrusted user input. This
-    blocks metadata/link-local endpoints and credential-bearing redirects; it
-    does not turn a configurable provider into a general-purpose URL sandbox.
-    """
     validate_url(url)
 
 
@@ -150,11 +144,7 @@ class HttpResult:
             return {"_parse_error": str(exc), "_raw": self.body[:2000]}
 
     def retry_after(self) -> float | None:
-        """Seconds the server asked us to wait, or ``None`` if it did not say.
-
-        RFC 9110 allows either a delay in seconds or an HTTP-date; both are
-        accepted, and anything unparseable is treated as "no preference".
-        """
+        """Seconds the server asked us to wait, or ``None`` if it did not say."""
         raw = ""
         for key, value in self.headers.items():
             if key.lower() == "retry-after":
@@ -173,7 +163,6 @@ class HttpResult:
 
 
 def _collect_headers(source: object) -> dict[str, str]:
-    """Best-effort extraction of response headers from a response or HTTPError."""
     raw = getattr(source, "headers", None)
     if not raw:
         return {}
@@ -218,11 +207,7 @@ def post_json(
     max_retries: int = DEFAULT_MAX_RETRIES,
     backoff: float = DEFAULT_BACKOFF,
 ) -> HttpResult:
-    """POST ``payload`` as JSON, returning an :class:`HttpResult` (never raises).
-
-    Retries :data:`RETRY_STATUSES` up to *max_retries* times.  Pass
-    ``max_retries=0`` to disable retrying entirely.
-    """
+    """POST ``payload`` as JSON, returning an :class:`HttpResult` (never raises)."""
     data = json.dumps(payload).encode("utf-8")
     hdrs = {"Content-Type": "application/json", "Accept": "application/json"}
     hdrs.update(headers or {})
@@ -261,9 +246,6 @@ def stream_lines(
     Providers catch it and turn it into a terminal
     :class:`~maestro.providers.base.StreamEvent`, so the caller still never sees
     an exception.
-
-    Nothing is retried here.  A retried stream would have to re-emit tokens the
-    consumer has already seen, so a failed stream is reported, not repeated.
     """
     data = json.dumps(payload).encode("utf-8")
     hdrs = {

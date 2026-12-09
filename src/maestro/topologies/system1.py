@@ -16,12 +16,7 @@ from maestro.topologies.base import SwarmResult, Topology
 
 
 class System1Topology(Topology):
-    """System 1 decision-model topology.
-
-    Takes exactly one decision-model agent (laya, laya-onnx, or jev) and
-    evaluates all questions in a single forward pass. The task string is the
-    state; questions come from the agent's default_questions or context.metadata.
-    """
+    """System 1 decision-model topology."""
 
     name = "system1"
 
@@ -32,7 +27,6 @@ class System1Topology(Topology):
         # System 1 topology uses exactly one decision-model agent
         decision_agent = agents[0]
 
-        # Verify it's a decision agent
         if decision_agent.kind not in ("decision", "laya", "laya-onnx", "jev"):
             return SwarmResult(
                 task=task,
@@ -45,7 +39,6 @@ class System1Topology(Topology):
 
         context.tracer.emit("system1_start", name=decision_agent.name, detail=decision_agent.role)
 
-        # Run the decision agent
         result = decision_agent.run(task, context)
 
         context.tracer.emit(

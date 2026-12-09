@@ -14,7 +14,6 @@ from collections.abc import Callable
 
 from maestro.tools.base import FunctionTool, Tool, ToolError
 
-# -- calculator (safe arithmetic via AST, no eval) ---------------------------
 _BINOPS: dict[type, Callable[[float, float], float]] = {
     ast.Add: _op.add,
     ast.Sub: _op.sub,
@@ -34,13 +33,6 @@ _MAX_INT_BITS = 4096
 
 
 def _safe_eval(expr: str) -> str:
-    """Evaluate simple arithmetic without ``eval``.
-
-    Raises :class:`ToolError` (surfaced as ``"error: …"`` by
-    :class:`FunctionTool`) on syntax errors, unsupported syntax,
-    division-by-zero, runaway recursion, oversized expressions, or
-    denial-of-service shapes like ``2**2**10``.
-    """
     if not isinstance(expr, str) or not expr.strip():
         raise ToolError("empty expression")
     if len(expr) > _MAX_EXPR_LEN:

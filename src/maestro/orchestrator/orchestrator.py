@@ -31,7 +31,6 @@ class Orchestrator:
             raise ValueError("invalid swarm spec:\n  - " + "\n  - ".join(problems))
         self.swarm = self._build()
 
-    # -- constructors ---------------------------------------------------------
     @classmethod
     def from_dict(cls, data: dict, settings=None) -> Orchestrator:
         return cls(SwarmSpec.from_dict(data), settings=settings)
@@ -40,7 +39,6 @@ class Orchestrator:
     def from_file(cls, path: str, settings=None) -> Orchestrator:
         return cls(SwarmSpec.from_file(path), settings=settings)
 
-    # -- build & run ----------------------------------------------------------
     def _build(self) -> Swarm:
         agents = [build_agent(ag, self.spec.providers, self.settings) for ag in self.spec.agents]
         topology = build_topology(self.spec.topology, **self.spec.topology_params)
@@ -60,7 +58,6 @@ class Orchestrator:
     ) -> SwarmResult:
         return self.swarm.run(task, trace=trace, on_token=on_token, stream=stream)
 
-    # -- introspection --------------------------------------------------------
     def describe(self) -> str:
         lines = [
             f"swarm:     {self.spec.name}",

@@ -53,7 +53,6 @@ def test_supervisor_fans_out_and_synthesizes_offline():
     agents = [_agent("lead", "supervisor"), _agent("w1"), _agent("w2")]
     res = Swarm("s", agents, build_topology("supervisor", supervisor="lead")).run("solve X")
     assert res.ok()
-    # supervisor synth + two workers.
     names = [r.name for r in res.per_agent]
     assert "lead" in names and "w1" in names and "w2" in names
 

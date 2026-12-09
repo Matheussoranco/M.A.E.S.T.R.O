@@ -27,7 +27,6 @@ __version__ = "0.3.0"
 
 
 def __getattr__(name: str):
-    """Lazily expose the public API without importing everything on ``import maestro``."""
     if name == "Orchestrator":
         from maestro.orchestrator import Orchestrator
 

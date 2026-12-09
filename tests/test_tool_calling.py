@@ -31,8 +31,6 @@ CALC = builtin_tools()["calc"]
 
 
 class RichTool(Tool):
-    """A tool with a real multi-argument schema."""
-
     name = "convert"
     description = "Convert a value between units."
     parameters = {
@@ -49,11 +47,6 @@ class RichTool(Tool):
 
     def call(self, arguments: dict) -> str:
         return f"native:{arguments['value']}{arguments['to']}"
-
-
-# --------------------------------------------------------------------------- #
-# One declaration, adapted per provider
-# --------------------------------------------------------------------------- #
 
 
 def test_default_schema_is_a_single_string_argument():
@@ -122,11 +115,6 @@ def test_call_can_be_overridden_for_real_structured_arguments():
 def test_function_tool_accepts_a_custom_schema():
     tool = FunctionTool("echo", "Echo it.", lambda s: s, parameters={"type": "object"})
     assert tool.schema() == {"type": "object"}
-
-
-# --------------------------------------------------------------------------- #
-# Provider request/response wiring
-# --------------------------------------------------------------------------- #
 
 
 def _capture(monkeypatch, module, body: str) -> dict:
@@ -277,14 +265,7 @@ def test_providers_report_malformed_success_bodies_as_errors(monkeypatch, module
     assert response.error and "invalid JSON" in response.error
 
 
-# --------------------------------------------------------------------------- #
-# The agent's two tracks
-# --------------------------------------------------------------------------- #
-
-
 class NativeToolClient(LLMClient):
-    """A backend that answers with one native tool call, then with prose."""
-
     name = "native-fake"
     supports_tools = True
 
@@ -316,8 +297,6 @@ class NativeToolClient(LLMClient):
 
 
 class ScriptedClient(LLMClient):
-    """Returns queued responses in order — drives the ReAct loop."""
-
     name = "scripted"
 
     def __init__(self, outputs):

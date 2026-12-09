@@ -27,12 +27,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 @dataclass
 class ToolCall:
-    """A provider-agnostic request from the model to run one tool.
-
-    ``id`` is whatever correlation handle the backend uses (Anthropic's
-    ``toolu_…``, OpenAI's ``call_…``); it is echoed back untouched with the
-    result.  Ollama sends no id, so one is synthesized.
-    """
+    """A provider-agnostic request from the model to run one tool."""
 
     name: str
     arguments: dict = field(default_factory=dict)

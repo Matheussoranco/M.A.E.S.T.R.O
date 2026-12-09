@@ -59,7 +59,6 @@ class SwarmSpec:
         default_factory=dict, repr=False, compare=False
     )
 
-    # -- construction ---------------------------------------------------------
     @classmethod
     def from_dict(cls, data: dict) -> SwarmSpec:
         if not isinstance(data, dict):
@@ -118,7 +117,6 @@ class SwarmSpec:
                 data = _load_yaml(text, path)
         return cls.from_dict(data)
 
-    # -- validation -----------------------------------------------------------
     def validate(self) -> list[str]:
         """Return a list of human-readable problems (empty ⇒ valid)."""
         problems: list[str] = []
@@ -237,11 +235,6 @@ class SwarmSpec:
 
 
 def _parse_prices(raw: object) -> dict[str, tuple[float, float]]:
-    """Parse a ``prices:`` block into ``{model: (input, output)}``.
-
-    Accepts either mapping form (``{input: 3, output: 15}``) or a two-item
-    sequence (``[3, 15]``).  Both are dollars per **million** tokens.
-    """
     if not raw:
         return {}
     if not isinstance(raw, dict):

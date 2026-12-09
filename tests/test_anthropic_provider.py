@@ -22,7 +22,6 @@ MESSAGES = [{"role": "user", "content": "hello"}]
 
 
 def _forget_warning(model: str) -> None:
-    """Reset the once-per-model warning latch so a test can observe it fire."""
     anthropic_provider._WARNED_SAMPLING_MODELS.discard(model)
 
 
@@ -38,7 +37,6 @@ def _ok_body(text: str = "hi", stop_reason: str = "end_turn", **extra) -> str:
 
 
 def _capture(monkeypatch, result: HttpResult) -> dict:
-    """Swap the provider's transport for a recorder returning *result*."""
     seen: dict = {}
 
     def fake_post(url, payload, headers=None, timeout=120.0, **kwargs):
@@ -49,11 +47,6 @@ def _capture(monkeypatch, result: HttpResult) -> dict:
 
     monkeypatch.setattr("maestro.providers.anthropic_provider.post_json", fake_post)
     return seen
-
-
-# --------------------------------------------------------------------------- #
-# Sampling parameters
-# --------------------------------------------------------------------------- #
 
 
 @pytest.mark.parametrize("model", NO_SAMPLING_PARAM_MODELS)
@@ -116,11 +109,6 @@ def test_no_temperature_key_when_none_requested(monkeypatch):
     assert "temperature" not in seen["payload"]
 
 
-# --------------------------------------------------------------------------- #
-# Refusals
-# --------------------------------------------------------------------------- #
-
-
 def test_refusal_stop_reason_becomes_an_error(monkeypatch):
     body = json.dumps(
         {
@@ -161,13 +149,7 @@ def test_normal_stop_reason_is_not_an_error(monkeypatch):
     assert not resp.error
 
 
-# --------------------------------------------------------------------------- #
-# Transport retry (shared by every provider)
-# --------------------------------------------------------------------------- #
-
-
 def _stub_attempts(monkeypatch, results: list[HttpResult]) -> tuple[list, list]:
-    """Feed *results* to post_json one per attempt; record calls and sleeps."""
     calls: list[str] = []
     slept: list[float] = []
 

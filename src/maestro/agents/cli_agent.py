@@ -25,7 +25,6 @@ _SECRET_HINTS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL")
 
 
 def _filtered_env(extra: dict[str, str] | None) -> dict[str, str]:
-    """Ambiente mínimo + extras explícitos, sem vazar secrets do pai."""
     keep = {
         "PATH",
         "PATHEXT",
@@ -112,7 +111,6 @@ class CLIAgent(Agent):
         if not self.command:
             return False
         exe = self.command[0]
-        # Absolute/relative path, or something resolvable on PATH.
         return os.path.exists(exe) or shutil.which(exe) is not None
 
     def _payload(self, task: str, context: RunContext | None) -> str:

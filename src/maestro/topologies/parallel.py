@@ -84,7 +84,6 @@ class ParallelTopology(Topology):
         for worker_context in completed_contexts:
             context.blackboard.merge_from(worker_context.blackboard, message_offset)
 
-        # Preserve declaration order for deterministic output.
         order = {w.name: i for i, w in enumerate(workers)}
         results.sort(key=lambda r: order.get(r.name, 0))
 

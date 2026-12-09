@@ -26,12 +26,10 @@ from maestro.config.settings import settings as default_settings
 from maestro.providers import ProviderSpec, resolve_client
 from maestro.tools import build_tools
 
-#: Agent ``type`` values understood by :func:`build_agent`.
 AGENT_TYPES = ("llm", "cli", "mcp", "isaac", "olivia", "laya", "laya-onnx", "jev")
 
 
 def _provider_spec(agent_spec: dict, providers: dict[str, ProviderSpec], settings) -> ProviderSpec:
-    """Resolve an agent's provider reference into a concrete :class:`ProviderSpec`."""
     ref = agent_spec.get("provider")
     if isinstance(ref, dict):
         base = ProviderSpec(**{k: ref[k] for k in ref if k in ProviderSpec.__dataclass_fields__})
@@ -41,7 +39,6 @@ def _provider_spec(agent_spec: dict, providers: dict[str, ProviderSpec], setting
         base = ProviderSpec(provider=ref)
     else:
         base = ProviderSpec(provider=settings.default_provider, model=settings.default_model)
-    # Per-agent overrides.
     if agent_spec.get("model"):
         base.model = agent_spec["model"]
     if agent_spec.get("persona"):
@@ -52,7 +49,6 @@ def _provider_spec(agent_spec: dict, providers: dict[str, ProviderSpec], setting
 
 
 def _parse_questions(raw: object) -> dict[str, Any]:
-    """Parse a questions dict from spec into Question dataclasses."""
     if not raw or not isinstance(raw, dict):
         return {}
 

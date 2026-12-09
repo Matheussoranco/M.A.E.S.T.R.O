@@ -51,12 +51,7 @@ class RunContext:
             self.usage_log.append((sender, usage))
 
     def emit_token(self, sender: str, text: str) -> None:
-        """Forward one streamed fragment to the sink, if there is one.
-
-        Streaming is *observational*: fragments go to the sink as they arrive
-        while the agent still returns a complete :class:`AgentResult`, so every
-        topology aggregates exactly the same text it always did.
-        """
+        """Forward one streamed fragment to the sink, if there is one."""
         if not text or self.on_token is None:
             return
         with self._lock:

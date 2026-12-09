@@ -54,9 +54,6 @@ def test_cli_validate_bad_spec_returns_1(tmp_path):
     assert main(["validate", str(path)]) == 1
 
 
-# -- init -----------------------------------------------------------------
-
-
 def test_cli_init_json_output_is_valid_json(tmp_path):
     # A .json target must contain actual JSON, not the YAML template — this
     # used to write YAML into a .json file, which then failed to parse.
@@ -76,7 +73,6 @@ def test_cli_init_yaml_output_still_writes_yaml_template(tmp_path):
     assert "topology: sequential" in text
 
 
-# -- MCP server ---------------------------------------------------------------
 def test_mcp_initialize_and_list():
     init = server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     assert init["result"]["serverInfo"]["name"] == "maestro"

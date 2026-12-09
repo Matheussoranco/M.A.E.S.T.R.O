@@ -56,11 +56,7 @@ def isaac_agent(
     cwd: str | None = None,
     settings=None,
 ) -> Agent:
-    """I.S.A.A.C. as a swarm member — the neuro-symbolic deep reasoner.
-
-    ``mode="cli"`` runs ``isaac agent "<task>"``; ``mode="mcp"`` calls the
-    ``isaac_ask`` tool over ``isaac mcp-serve``.
-    """
+    """I.S.A.A.C. as a swarm member — the neuro-symbolic deep reasoner."""
     s = settings or default_settings
     description = "I.S.A.A.C. — neuro-symbolic autonomous agent (ARC-AGI, program synthesis)."
     if mode == "mcp":

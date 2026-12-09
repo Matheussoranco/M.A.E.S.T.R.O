@@ -9,7 +9,6 @@ _SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
-# Deterministic, offline defaults for the whole suite.
 os.environ.setdefault("MAESTRO_PROVIDER", "echo")
 os.environ.setdefault("MAESTRO_ALLOW_STUB", "1")
 # Ensure no real keys leak in from the host and change availability under test.

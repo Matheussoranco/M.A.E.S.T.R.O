@@ -24,14 +24,6 @@ from maestro.topologies.base import SwarmResult, Topology
 
 
 def _extract_json_array(text: str) -> list | None:
-    """Extrai o primeiro array JSON válido via JSONDecoder.raw_decode.
-
-    Substitui o antigo ``re.compile(r"\\[.*\\]", re.DOTALL)`` greedy, que
-    casava do primeiro ``[`` até o ÚLTIMO ``]`` do texto — unindo arrays
-    distintos, engolindo texto posterior e falhando no json.loads.
-    Aqui cada candidato ``[`` é tentado com raw_decode (balanceado,
-    string-aware); o primeiro que decodifica para list é retornado.
-    """
     decoder = json.JSONDecoder()
     for i, ch in enumerate(text):
         if ch != "[":
@@ -127,7 +119,6 @@ class SupervisorTopology(Topology):
             # merged after timeout. Providers must enforce their own I/O timeout.
             pool.shutdown(wait=False, cancel_futures=True)
 
-        # Supervisor synthesizes the workers' contributions.
         synth_prompt = (
             f"{context.context_digest(limit=len(results) + 2)}\n\n"
             f"As the supervisor, integrate the above worker contributions into a "
@@ -145,7 +136,6 @@ class SupervisorTopology(Topology):
             error="" if final.strip() else "no output produced",
         )
 
-    # -- helpers --------------------------------------------------------------
     def _pick_supervisor(self, agents: list[Agent]) -> Agent:
         name = self.params.get("supervisor")
         if name:

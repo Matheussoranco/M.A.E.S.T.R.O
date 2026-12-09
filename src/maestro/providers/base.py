@@ -51,7 +51,6 @@ class LLMResponse:
     error: str = ""
     #: Native function calls the model asked for (empty on the ReAct path).
     tool_calls: list[ToolCall] = field(default_factory=list)
-    #: Provider's stop reason, normalized to its own vocabulary.
     stop_reason: str = ""
 
     def ok(self) -> bool:
@@ -86,13 +85,7 @@ class StreamEvent:
 
 
 def collect_stream(events: Iterator[StreamEvent]) -> LLMResponse:
-    """Drain a stream and return its final :class:`LLMResponse`.
-
-    This is the bridge that lets streaming flow through code paths that need a
-    whole answer (topology aggregation, tool loops): the caller may still watch
-    the fragments go by, but the value handed onward is identical to what
-    ``complete()`` would have returned.
-    """
+    """Drain a stream and return its final :class:`LLMResponse`."""
     parts: list[str] = []
     final: LLMResponse | None = None
     for event in events:
@@ -111,9 +104,7 @@ def collect_stream(events: Iterator[StreamEvent]) -> LLMResponse:
 class LLMClient(abc.ABC):
     """Minimal chat-completion interface shared by every provider."""
 
-    #: Short, stable identifier for the backend (``"anthropic"``, ``"ollama"``…).
     name: str = "base"
-    #: The concrete model this client talks to.
     model: str = ""
     #: True when :meth:`complete_stream` streams for real rather than falling back.
     supports_streaming: bool = False
@@ -194,12 +185,6 @@ class NullClient(LLMClient):
 
 class EchoClient(LLMClient):
     """Deterministic offline backend.
-
-    Produces a stable, human-readable stand-in for a completion.  This lets the
-    *structure* of any swarm — routing, fan-out, aggregation, debate rounds — be
-    exercised end-to-end with no keys and no network, and makes the whole test
-    suite deterministic.  It is also the graceful-degradation target when a real
-    provider is unavailable.
 
     It streams for real (word by word), so the streaming path is exercised
     offline exactly like a live backend.

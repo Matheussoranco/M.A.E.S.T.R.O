@@ -56,7 +56,6 @@ def accepts_sampling_params(model: str) -> bool:
 
 
 def _warn_sampling_dropped(model: str, dropped: str) -> None:
-    """Warn once per model that a spec's sampling parameter is being ignored."""
     if model in _WARNED_SAMPLING_MODELS:
         return
     _WARNED_SAMPLING_MODELS.add(model)
@@ -71,8 +70,6 @@ def _warn_sampling_dropped(model: str, dropped: str) -> None:
 
 def to_messages(messages: list[dict]) -> list[dict]:
     """Translate MAESTRO's neutral history into Anthropic content blocks.
-
-    Two shapes need real translation:
 
     * an assistant turn carrying :class:`ToolCall` objects becomes a text block
       (when it had prose) plus one ``tool_use`` block per call;
@@ -146,7 +143,6 @@ class AnthropicClient(LLMClient):
     def available(self) -> bool:
         return bool(self.api_key)
 
-    # -- request construction -------------------------------------------------
     def _payload(self, messages, system, max_tokens, temperature, tools) -> dict:
         payload: dict = {
             **self.options,
@@ -178,7 +174,6 @@ class AnthropicClient(LLMClient):
             error="ANTHROPIC_API_KEY not set",
         )
 
-    # -- completion -----------------------------------------------------------
     def complete(
         self, messages, system="", max_tokens=None, temperature=None, tools=None
     ) -> LLMResponse:
@@ -253,7 +248,6 @@ class AnthropicClient(LLMClient):
             stop_reason=stop_reason,
         )
 
-    # -- streaming ------------------------------------------------------------
     def complete_stream(
         self, messages, system="", max_tokens=None, temperature=None, tools=None
     ) -> Iterator[StreamEvent]:
@@ -404,7 +398,6 @@ class _StreamState:
 
 
 def _refusal_message(data: dict) -> str:
-    """Human-readable reason for a ``stop_reason: "refusal"`` response."""
     details = data.get("stop_details") or {}
     msg = "request refused by Anthropic safety classifiers"
     category = details.get("category")
