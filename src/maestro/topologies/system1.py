@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from maestro.agents.base import Agent
@@ -7,7 +6,6 @@ from maestro.topologies.base import SwarmResult, Topology
 
 
 class System1Topology(Topology):
-
     name = "system1"
 
     def run(self, task: str, agents: list[Agent], context: RunContext) -> SwarmResult:

@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -169,8 +168,6 @@ def test_anthropic_stream_without_key_yields_an_error_event():
     assert "ANTHROPIC_API_KEY" in events[0].error
 
 
-
-
 def test_openai_stream_reassembles_text_and_usage(monkeypatch):
     lines = [
         'data: {"model":"gpt-4o-mini","choices":[{"delta":{"content":"Hel"}}]}',
@@ -272,8 +269,6 @@ def test_ollama_stream_collects_tool_calls(monkeypatch):
     assert final.tool_calls[0].arguments == {"input": "1+1"}
 
 
-
-
 def _agent(name, role=""):
     return LLMAgent(name, EchoClient(persona=name), role=role)
 
@@ -298,7 +293,6 @@ ALL_TOPOLOGIES = [
     ("debate", {"rounds": 2, "judge": "reducer"}),
     ("router", {}),
 ]
-
 
 
 def _swarm(topology, params):

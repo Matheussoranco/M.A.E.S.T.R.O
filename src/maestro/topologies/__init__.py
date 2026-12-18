@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from maestro.topologies.base import SwarmResult, Topology

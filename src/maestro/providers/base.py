@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import abc
@@ -17,7 +16,6 @@ logger = logging.getLogger("maestro.providers")
 
 @dataclass
 class LLMResponse:
-
     text: str = ""
     model: str = ""
     usage: Usage = field(default_factory=Usage)
@@ -35,7 +33,6 @@ class LLMResponse:
 
 @dataclass
 class StreamEvent:
-
     text: str = ""
     done: bool = False
     response: LLMResponse | None = None
@@ -57,7 +54,6 @@ def collect_stream(events: Iterator[StreamEvent]) -> LLMResponse:
 
 
 class LLMClient(abc.ABC):
-
     name: str = "base"
     model: str = ""
     supports_streaming: bool = False
@@ -103,7 +99,6 @@ class LLMClient(abc.ABC):
 
 
 class NullClient(LLMClient):
-
     name = "null"
 
     @property
@@ -121,7 +116,6 @@ class NullClient(LLMClient):
 
 
 class EchoClient(LLMClient):
-
     name = "echo"
     supports_streaming = True
 
@@ -173,7 +167,6 @@ class EchoClient(LLMClient):
 
 
 class FallbackClient(LLMClient):
-
     def __init__(self, primary: LLMClient, fallback: LLMClient) -> None:
         self.primary = primary
         self.fallback = fallback

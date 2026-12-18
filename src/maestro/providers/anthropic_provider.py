@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -91,7 +90,6 @@ def to_messages(messages: list[dict]) -> list[dict]:
 
 
 class AnthropicClient(LLMClient):
-
     name = "anthropic"
     supports_streaming = True
     supports_tools = True
@@ -270,7 +268,6 @@ class AnthropicClient(LLMClient):
 
 
 class _StreamState:
-
     def __init__(self, provider: str, model: str) -> None:
         self.provider = provider
         self.model = model

@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hmac
@@ -15,7 +14,6 @@ from maestro import __version__
 from maestro.orchestrator import Orchestrator
 from maestro.swarm.context import RunContext
 from maestro.telemetry.tracer import Tracer
-
 
 
 class NoulCriteria(BaseModel):

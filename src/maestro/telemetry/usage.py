@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -36,7 +35,6 @@ def known_prices() -> dict[str, tuple[float, float]]:
 
 @dataclass(frozen=True)
 class Usage:
-
     provider: str = ""
     model: str = ""
     input_tokens: int | None = None
@@ -79,7 +77,6 @@ class Usage:
 
 @dataclass
 class UsageTotals:
-
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0

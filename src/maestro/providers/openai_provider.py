@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -68,7 +67,6 @@ def _parse_calls(raw_calls: list) -> list[ToolCall]:
 
 
 class OpenAICompatClient(LLMClient):
-
     supports_streaming = True
     supports_tools = True
 

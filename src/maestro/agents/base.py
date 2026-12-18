@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import abc
@@ -22,7 +21,6 @@ class AgentResult:
 
 
 class Agent(abc.ABC):
-
     kind: str = "base"
 
     def __init__(self, name: str, role: str = "", description: str = "") -> None:

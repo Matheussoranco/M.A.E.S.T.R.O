@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import logging
@@ -26,7 +25,6 @@ PROVIDERS = ("anthropic", "openai", "openai_compat", "ollama", "llamacpp", "echo
 
 @dataclass
 class ProviderSpec:
-
     provider: str = "echo"
     model: str = ""
     api_key: str = ""

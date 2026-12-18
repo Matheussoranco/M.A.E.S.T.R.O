@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import logging
@@ -60,7 +59,6 @@ def _env_int(name: str, default: int) -> int:
 
 @dataclass
 class Settings:
-
     default_provider: str = field(default_factory=lambda: _env("MAESTRO_PROVIDER", default="echo"))
     default_model: str = field(default_factory=lambda: _env("MAESTRO_MODEL", default=""))
 

@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import time
@@ -7,7 +6,6 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Message:
-
     sender: str
     content: str
     role: str = "assistant"

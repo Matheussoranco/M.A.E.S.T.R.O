@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -12,7 +11,6 @@ from maestro.topologies.base import SwarmResult
 
 
 class Orchestrator:
-
     def __init__(self, spec: SwarmSpec, settings=None) -> None:
         self.spec = spec
         self.settings = settings or default_settings

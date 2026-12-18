@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -65,8 +64,6 @@ def test_from_file_json_roundtrip(tmp_path):
     spec = SwarmSpec.from_file(str(path))
     assert spec.name == "s"
     assert spec.validate() == []
-
-
 
 
 def _example_paths() -> list[Path]:

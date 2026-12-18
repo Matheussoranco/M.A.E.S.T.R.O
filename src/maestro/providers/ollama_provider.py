@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -57,7 +56,6 @@ def _parse_calls(raw_calls: list) -> list[ToolCall]:
 
 
 class OllamaClient(LLMClient):
-
     name = "ollama"
     supports_streaming = True
     supports_tools = True

@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -11,7 +10,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 @dataclass
 class ToolCall:
-
     name: str
     arguments: dict = field(default_factory=dict)
     id: str = ""

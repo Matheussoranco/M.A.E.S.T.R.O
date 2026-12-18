@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import os
@@ -62,7 +61,6 @@ def split_command(command: str) -> list[str]:
 
 
 class CLIAgent(Agent):
-
     kind = "cli"
 
     def __init__(

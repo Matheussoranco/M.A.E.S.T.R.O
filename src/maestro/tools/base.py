@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import abc
@@ -51,7 +50,6 @@ class Tool(abc.ABC):
 
 
 class FunctionTool(Tool):
-
     def __init__(
         self,
         name: str,

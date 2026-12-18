@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import re
@@ -14,7 +13,6 @@ _ACTION_RE = re.compile(r"^\s*ACTION:\s*(\S+)\s*(.*)$", re.IGNORECASE | re.MULTI
 
 
 class LLMAgent(Agent):
-
     kind = "llm"
 
     def __init__(

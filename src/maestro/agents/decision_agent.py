@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -13,20 +12,15 @@ from maestro.swarm.context import RunContext
 from maestro.telemetry.usage import Usage
 
 
-
 @dataclass
 class ChoiceQuestion:
-
     type: str = "choice"
     instructions: str = ""
-    criteria: dict[str, str | None] = field(
-        default_factory=dict
-    )
+    criteria: dict[str, str | None] = field(default_factory=dict)
 
 
 @dataclass
 class ScoreQuestion:
-
     type: str = "score"
     instructions: str = ""
     criteria: list[str] = field(default_factory=list)
@@ -34,7 +28,6 @@ class ScoreQuestion:
 
 @dataclass
 class NoulQuestion:
-
     type: str = "noul"
     instructions: str = ""
     criteria: dict[str, str] | None = None
@@ -69,7 +62,6 @@ Answer = ChoiceAnswer | ScoreAnswer | NoulAnswer
 
 @dataclass
 class DecisionResult:
-
     answers: dict[str, Answer] = field(default_factory=dict)
     routing: dict[str, Any] | None = None
     usage: dict[str, int] = field(default_factory=dict)
@@ -111,7 +103,6 @@ class DecisionResult:
 
 
 class DecisionAgent(Agent):
-
     kind = "decision"
 
     def __init__(
@@ -187,7 +178,6 @@ def _parse_answers(result: dict) -> dict[str, Answer]:
 
 
 class LayaAgent(DecisionAgent):
-
     kind = "laya"
 
     def __init__(
@@ -329,7 +319,6 @@ class LayaAgent(DecisionAgent):
 
 
 class LayaONNXAgent(DecisionAgent):
-
     kind = "laya-onnx"
 
     def __init__(
@@ -453,7 +442,6 @@ class LayaONNXAgent(DecisionAgent):
 
 
 class JevAgent(DecisionAgent):
-
     kind = "jev"
 
     def __init__(
@@ -662,8 +650,6 @@ class JevAgent(DecisionAgent):
                 answers[qid] = NoulAnswer(noul=noul)
 
         return DecisionResult(answers=answers, usage=usage, model=model)
-
-
 
 
 def triage_questions() -> dict[str, Question]:
