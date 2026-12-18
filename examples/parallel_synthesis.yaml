@@ -1,0 +1,53 @@
+# A parallel ensemble: independent workers answer the same task at once, and an
+# aggregator merges their contributions into one final answer. Good for tasks
+# where diverse attempts improve the result. Referenced by the CI Ollama
+# validation step (.github/workflows/ci.yml).
+#
+# Run:  maestro run examples/parallel_synthesis.yaml "Compute 2+2 and tell me today's date"
+
+name: parallel-synthesis
+description: Independent parallel workers with an aggregating synthesizer.
+topology: parallel
+topology_params:
+  aggregator: synthesizer
+
+providers:
+  ollama:
+    provider: ollama
+    model: llama3.1:8b
+    base_url: http://127.0.0.1:11434
+    timeout: 180.0
+
+agents:
+  - name: worker_a
+    type: llm
+    provider: ollama
+    role: solver
+    max_tokens: 300
+    system_prompt: |
+      You are Solver A. Solve the task directly and concisely, showing your
+      steps. Be precise about numbers and dates.
+
+  - name: worker_b
+    type: llm
+    provider: ollama
+    role: solver
+    max_tokens: 300
+    system_prompt: |
+      You are Solver B. Solve the task independently, checking your work with
+      a different approach from the other solver. Be precise about numbers
+      and dates.
+
+  - name: synthesizer
+    type: llm
+    provider: ollama
+    role: aggregator
+    max_tokens: 400
+    system_prompt: |
+      You are the aggregator. Merge the workers' contributions into one
+      correct, concise final answer. If they disagree, resolve the conflict
+      by re-checking the arithmetic or the date, and say which answer you
+      kept and why.
+
+prices:
+  llama3.1:8b: [0, 0]

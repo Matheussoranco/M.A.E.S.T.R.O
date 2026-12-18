@@ -22,6 +22,9 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
+# Local scratch (issue bodies, draft specs — not repo content)
+.scratch/
+
 # Local config & secrets
 .env
 *.local.json

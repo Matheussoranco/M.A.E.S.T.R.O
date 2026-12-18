@@ -8,8 +8,9 @@
 #
 # I.S.A.A.C. / O.L.I.V.I.A. are invoked via their console scripts.  If they live
 # in separate virtualenvs, point MAESTRO at the right interpreter, e.g.:
-#   MAESTRO_ISAAC_CMD="C:/Users/mathe/Documents/Code/I.S.A.A.C/.venv/Scripts/python.exe -m isaac agent"
-#   MAESTRO_OLIVIA_CMD="C:/Users/mathe/Documents/Code/O.L.I.V.I.A/.venv/Scripts/python.exe -m olivia ask"
+#   MAESTRO_ISAAC_CMD="/path/to/I.S.A.A.C/.venv/bin/python -m isaac agent"
+#   MAESTRO_OLIVIA_CMD="/path/to/O.L.I.V.I.A/.venv/bin/python -m olivia ask"
+# On Windows, use the sibling venv's .venv\Scripts\python.exe instead.
 
 name: isaac-olivia-swarm
 description: Claude lead coordinating I.S.A.A.C. (reasoning) and O.L.I.V.I.A. (research).

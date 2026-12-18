@@ -52,6 +52,13 @@ maestro describe  examples/isaac_olivia_swarm.yaml
 maestro run examples/local_ollama_swarm.json "Should we build or buy an agent stack?"
 ```
 
+Provider endpoints that resolve to private or loopback addresses (local Ollama
+included) are blocked by default as an SSRF guard. To use a local model, set:
+
+```bash
+export MAESTRO_ALLOW_PRIVATE_URLS=true
+```
+
 ## Concepts
 
 ```
@@ -234,6 +241,9 @@ MCP mode (`type: isaac, mode: mcp`) drives their MCP servers instead of the CLI.
 | `MAESTRO_OLLAMA_BASE_URL` | local Ollama endpoint (default `http://localhost:11434`) |
 | `MAESTRO_OPENAI_BASE_URL` | point OpenAI-compatible clients at any gateway |
 | `MAESTRO_ALLOW_STUB` | fall back to `echo` when a backend is unavailable (default off; on in demo/test) |
+| `MAESTRO_ALLOW_PRIVATE_URLS` | allow provider endpoints that resolve to private/loopback addresses (local Ollama); default off (SSRF guard) |
+| `MAESTRO_SYSTEM1_API_KEY` | Bearer key required by the System 1 decision API (`maestro system1-serve`) |
+| `MAESTRO_SYSTEM1_SWARM` | swarm spec loaded by the System 1 decision API |
 | `MAESTRO_ISAAC_CMD` / `MAESTRO_OLIVIA_CMD` | how to launch the sibling agents |
 | `MAESTRO_MCP_SPEC_ROOTS` | `os.pathsep`-separated directories allowed to MCP `run_spec`/`validate` (defaults to `./specs` under the server working directory) |
 
@@ -251,9 +261,32 @@ Tools: `maestro_run_demo`, `maestro_run_spec`, `maestro_validate`,
 spec execution can launch external commands, so keep its allowlist narrow and do
 not expose its stdio process to untrusted callers.
 
+## System 1 decision API (optional)
+
+`maestro system1-serve` exposes a System 1 swarm over a Jev-compatible HTTP
+API. It needs the `serve` extra, a configured key, and a swarm spec:
+
+```bash
+pip install -e ".[serve]"
+export MAESTRO_SYSTEM1_API_KEY=***
+export MAESTRO_SYSTEM1_SWARM=examples/system1_jev_swarm.yaml
+maestro system1-serve          # binds 127.0.0.1:8001 by default
+```
+
+Every endpoint — including `GET /v1/models` — requires
+`Authorization: Bearer <MAESTRO_SYSTEM1_API_KEY>`. `POST /v1/systemone` takes
+`state` (string, dict or list), `questions` (choice/score/noul) and optional
+parameters:
+
+| Field | Meaning |
+|---|---|
+| `max_len` | maximum characters of `state` sent to the decision model |
+| `head_max_len` | keep only the first N characters of `state` (applied before `max_len`) |
+| `min_confidence` | drop answers whose confidence — or `noul` value — is below it |
+
 ## Examples
 
-Seventeen bundled specs, covering every topology (`maestro examples` lists them):
+Eighteen bundled specs, covering every topology (`maestro examples` lists them):
 
 | Spec | Shows |
 |---|---|
@@ -265,6 +298,8 @@ Seventeen bundled specs, covering every topology (`maestro examples` lists them)
 | `cost_report_swarm.yaml` | **cost aggregation**, incl. unpriced/unmeasured handling |
 | `tool_calling_swarm.yaml` | native tool calling *and* the ReAct fallback in one run |
 | `support_router_swarm.yaml` | router picking a single specialist |
+| `parallel_synthesis.yaml` | parallel ensemble + aggregator (validated against Ollama in CI) |
+| `system1_jev_swarm.yaml` | System 1 decision API backend (Jev) |
 
 ## Testing
 
