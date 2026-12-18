@@ -1,7 +1,3 @@
-"""Streaming — the contract, the per-provider parsers, and topology flow-through.
-
-Every test runs against a fake transport: no network, no keys.
-"""
 
 from __future__ import annotations
 
@@ -45,8 +41,6 @@ class NonStreamingClient(LLMClient):
         return True
 
     def complete(self, messages, system="", max_tokens=None, temperature=None):
-        # NB: the 0.1 signature — no `tools` parameter.  Passing one would be a
-        # TypeError, which is exactly the regression this client guards.
         self.calls.append(messages)
         return LLMResponse(text="whole answer at once", model="legacy-1")
 
@@ -55,7 +49,6 @@ def test_non_streaming_backend_still_satisfies_the_stream_interface():
     client = NonStreamingClient()
     events = list(client.complete_stream([{"role": "user", "content": "hi"}]))
 
-    # Fallback, not failure: text arrives in one chunk, then the terminal event.
     assert [e.text for e in events if e.text] == ["whole answer at once"]
     assert events[-1].done and events[-1].response is not None
     assert events[-1].response.text == "whole answer at once"
@@ -63,7 +56,6 @@ def test_non_streaming_backend_still_satisfies_the_stream_interface():
 
 
 def test_streaming_never_passes_tools_to_a_legacy_client():
-    # A 0.1-signature client must not receive a `tools` kwarg it cannot accept.
     client = NonStreamingClient()
     events = list(client.complete_stream([{"role": "user", "content": "hi"}], tools=None))
     assert events[-1].done
@@ -82,7 +74,7 @@ def test_echo_streams_incrementally_and_reassembles():
     fragments = [e.text for e in events if e.text]
 
     assert client.supports_streaming is True
-    assert len(fragments) > 1  # genuinely incremental, not one blob
+    assert len(fragments) > 1
     assert "".join(fragments) == events[-1].response.text
     assert (
         events[-1].response.text
@@ -137,7 +129,6 @@ def test_anthropic_stream_reassembles_text_and_usage(monkeypatch):
 
 
 def test_anthropic_stream_accumulates_partial_tool_json(monkeypatch):
-    # Tool arguments arrive as JSON fragments that only parse once joined.
     lines = [
         'data: {"type":"content_block_start","index":0,'
         '"content_block":{"type":"tool_use","id":"toolu_1","name":"calc"}}',
@@ -167,7 +158,6 @@ def test_anthropic_stream_reports_transport_failure_as_a_terminal_event(monkeypa
 
     events = list(anthropic_provider.AnthropicClient(api_key="k").complete_stream([]))
 
-    # A failed stream must never raise into the swarm.
     assert len(events) == 1 and events[0].done
     assert "upstream exploded" in events[0].error
     assert events[0].response.error
@@ -179,7 +169,6 @@ def test_anthropic_stream_without_key_yields_an_error_event():
     assert "ANTHROPIC_API_KEY" in events[0].error
 
 
-# OpenAI-compatible SSE
 
 
 def test_openai_stream_reassembles_text_and_usage(monkeypatch):
@@ -200,7 +189,6 @@ def test_openai_stream_reassembles_text_and_usage(monkeypatch):
         )
     )
 
-    # Usage only arrives if we asked for it.
     assert seen["payload"]["stream_options"] == {"include_usage": True}
     assert [e.text for e in events if e.text] == ["Hel", "lo"]
     final = events[-1].response
@@ -226,7 +214,6 @@ def test_openai_stream_joins_tool_call_argument_fragments(monkeypatch):
 
 
 def test_openai_stream_without_usage_frame_reports_unknown_not_zero(monkeypatch):
-    # A gateway that ignores stream_options tells us nothing about tokens.
     _fake_stream(
         monkeypatch,
         openai_provider,
@@ -285,7 +272,6 @@ def test_ollama_stream_collects_tool_calls(monkeypatch):
     assert final.tool_calls[0].arguments == {"input": "1+1"}
 
 
-# Flow-through: agents, and the topologies that aggregate their output
 
 
 def _agent(name, role=""):
@@ -301,7 +287,6 @@ def test_agent_forwards_fragments_and_still_returns_a_whole_result():
 
     assert [name for name, _ in seen] == ["writer"] * len(seen)
     assert "".join(text for _, text in seen) == streamed.final
-    # Streaming is observational: the aggregated result is byte-identical.
     assert streamed.final == plain.final
 
 
@@ -314,11 +299,6 @@ ALL_TOPOLOGIES = [
     ("router", {}),
 ]
 
-# Note: the fan-out topologies use a thread pool, and each agent's echo output
-# embeds a digest of the blackboard, so the *content* of such a run legitimately
-# varies with scheduling. That is a property of the offline backend, not of
-# streaming — which is why those topologies are checked with the per-agent
-# invariant below rather than a whole-run text comparison.
 
 
 def _swarm(topology, params):
@@ -328,13 +308,6 @@ def _swarm(topology, params):
 
 @pytest.mark.parametrize("topology,params", ALL_TOPOLOGIES)
 def test_every_agents_output_is_exactly_what_it_streamed(topology, params):
-    """The aggregated text and the streamed text are the same text.
-
-    This is the invariant that matters for aggregation: whatever a topology
-    feeds downstream or concatenates into the final answer must be precisely
-    what the consumer watched being produced — no fragment dropped, none
-    invented, and none misattributed to another agent.
-    """
     fragments: dict[str, list[str]] = {}
     result = _swarm(topology, params).run(
         "solve X", on_token=lambda a, t: fragments.setdefault(a, []).append(t)
@@ -346,13 +319,9 @@ def test_every_agents_output_is_exactly_what_it_streamed(topology, params):
         if not agent_result.ok():
             continue
         streamed = "".join(fragments[agent_result.name])
-        # An agent may take several turns (debate rounds, a supervisor's plan
-        # then its synthesis), so its stream is the concatenation of them all;
-        # the result kept by the topology is one of those turns.
         assert agent_result.output in streamed, (
             f"{agent_result.name}: aggregated output is not what it streamed"
         )
-    # The final answer is assembled from those same streamed outputs.
     for agent_result in result.per_agent:
         if agent_result.ok() and agent_result.output in result.final:
             break
@@ -365,7 +334,6 @@ def test_every_agents_output_is_exactly_what_it_streamed(topology, params):
     [("sequential", {}), ("debate", {"rounds": 2, "judge": "reducer"}), ("router", {})],
 )
 def test_streaming_does_not_change_what_an_ordered_topology_aggregates(topology, params):
-    """For topologies with deterministic ordering, the run is byte-identical."""
     plain = _swarm(topology, params).run("solve X")
     streamed = _swarm(topology, params).run("solve X", on_token=lambda a, t: None)
 
@@ -385,7 +353,6 @@ def test_streaming_never_changes_which_agents_ran(topology, params):
 
 
 def test_parallel_streaming_labels_every_fragment_with_its_agent():
-    # Workers run concurrently; the sink must still be able to tell them apart.
     agents = [_agent("a"), _agent("b"), _agent("c")]
     seen: list[tuple[str, str]] = []
     Swarm("s", agents, build_topology("parallel")).run(
@@ -398,10 +365,9 @@ def test_parallel_streaming_labels_every_fragment_with_its_agent():
 
     assert set(by_agent) == {"a", "b", "c"}
     for name, text in by_agent.items():
-        assert f"[{name}#" in text  # each agent's own persona-tagged output
+        assert f"[{name}#" in text
 
 
 def test_stream_flag_works_without_a_sink():
-    # Exercising the streaming path with no consumer must still produce a result.
     res = Swarm("s", [_agent("solo")], build_topology("sequential")).run("task", stream=True)
     assert res.ok()

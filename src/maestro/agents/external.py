@@ -1,10 +1,3 @@
-"""Presets that enlist the sibling projects as first-class swarm members.
-
-I.S.A.A.C. and O.L.I.V.I.A. ship non-interactive, task-as-argument entry points
-and MCP servers, so both integrate cleanly.  Commands are read from settings
-(``MAESTRO_ISAAC_CMD`` / ``MAESTRO_OLIVIA_CMD``) so a user whose projects live in
-separate virtualenvs can point at the right interpreter without touching code.
-"""
 
 from __future__ import annotations
 
@@ -13,24 +6,10 @@ from maestro.agents.cli_agent import CLIAgent, split_command
 from maestro.agents.mcp_agent import MCPAgent
 from maestro.config.settings import settings as default_settings
 
-#: Subcommands understood by O.L.I.V.I.A.'s CLI entry point.
 OLIVIA_SUBCOMMANDS = ("ask", "solve")
 
 
 def _olivia_cmd(base: list[str], subcommand: str) -> list[str]:
-    """Merge a configured base command with the requested subcommand.
-
-    Preserves the integral configured command (interpreter, ``-m`` flags,
-    extra args) instead of truncating to ``[base[0], subcommand]``:
-
-    * ``[]`` → ``["olivia", subcommand]``
-    * ``["olivia"]`` → ``["olivia", subcommand]``
-    * base already carries the wanted subcommand → ``base`` unchanged
-    * base carries the *other* known subcommand → replace it, keep the rest
-    * base carries the wanted subcommand deeper (e.g. ``python -m olivia ask``)
-      → ``base`` unchanged
-    * otherwise → ``base + [subcommand]``
-    """
     if not base:
         return ["olivia", subcommand]
     if len(base) == 1:
@@ -56,7 +35,6 @@ def isaac_agent(
     cwd: str | None = None,
     settings=None,
 ) -> Agent:
-    """I.S.A.A.C. as a swarm member — the neuro-symbolic deep reasoner."""
     s = settings or default_settings
     description = "I.S.A.A.C. — neuro-symbolic autonomous agent (ARC-AGI, program synthesis)."
     if mode == "mcp":
@@ -86,13 +64,12 @@ def olivia_agent(
     name: str = "olivia",
     role: str = "researcher",
     mode: str = "cli",
-    subcommand: str = "ask",  # "ask" | "solve"
+    subcommand: str = "ask",
     command: str = "",
     timeout: float = 600.0,
     cwd: str | None = None,
     settings=None,
 ) -> Agent:
-    """O.L.I.V.I.A. as a swarm member — the study / research / discovery agent."""
     s = settings or default_settings
     description = "O.L.I.V.I.A. — study, learning & scientific-discovery agent."
     if mode == "mcp":
@@ -110,9 +87,6 @@ def olivia_agent(
         cmd = split_command(command)
     else:
         base = split_command(s.olivia_cmd)
-        # Respect an explicit subcommand override (ask vs solve) while
-        # preserving the integral configured command (interpreter, -m flags,
-        # extra args) — see _olivia_cmd.
         cmd = _olivia_cmd(base, subcommand)
     return CLIAgent(
         name=name,

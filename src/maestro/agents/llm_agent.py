@@ -1,26 +1,3 @@
-"""A native LLM-backed agent, with a two-track tool loop.
-
-Tools are declared once (see :mod:`maestro.tools.schema`) and executed down
-whichever track the backend supports:
-
-**Native function calling** — used when the client sets ``supports_tools``.
-The tool schemas are sent with the request, the model replies with structured
-tool calls, and results go back as protocol-level tool results.
-
-**ReAct fallback** — used for every other backend.  A plain-text convention that
-works anywhere::
-
-    ACTION: <tool_name> <single-line argument>
-    ...model then receives...
-    OBSERVATION: <tool result>
-
-When the model stops asking for tools, its text is the final answer.  Agents
-with no tools are a single completion — the common case.
-
-Streaming is orthogonal to both: when the run context asks for it, fragments are
-forwarded to the context's token sink as they arrive while the agent still
-returns one complete :class:`AgentResult`, so topologies aggregate unchanged.
-"""
 
 from __future__ import annotations
 
@@ -37,7 +14,6 @@ _ACTION_RE = re.compile(r"^\s*ACTION:\s*(\S+)\s*(.*)$", re.IGNORECASE | re.MULTI
 
 
 class LLMAgent(Agent):
-    """Role-typed agent backed by any :class:`LLMClient`."""
 
     kind = "llm"
 
@@ -63,8 +39,6 @@ class LLMAgent(Agent):
         self.tools = {t.name: t for t in (tools or [])}
         self.max_tool_iters = max_tool_iters
         self.use_context = use_context
-        # None ⇒ follow the backend's capability; True/False ⇒ force a track,
-        # which is useful for comparing them on a provider that supports both.
         self.native_tools = native_tools
 
     @property
@@ -72,7 +46,6 @@ class LLMAgent(Agent):
         return self.client.available
 
     def uses_native_tools(self) -> bool:
-        """Whether this agent will take the native function-calling track."""
         if not self.tools:
             return False
         if self.native_tools is not None:
@@ -113,8 +86,6 @@ class LLMAgent(Agent):
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
         }
-        # Only pass `tools` when there are some: clients written against the 0.1
-        # signature (no `tools` parameter) must keep working untouched.
         if tools:
             kwargs["tools"] = tools
 
@@ -128,7 +99,7 @@ class LLMAgent(Agent):
                         context.emit_token(self.name, event.text)
                     if event.done:
                         response = event.response
-                if response is None:  # provider ended without a terminal event
+                if response is None:
                     text = "".join(parts)
                     response = LLMResponse(
                         text=text, error="" if text else "stream ended without a result"
@@ -147,9 +118,6 @@ class LLMAgent(Agent):
 
         usage.append(response.usage)
         if context is not None:
-            # Also record against the run ledger: this agent's result may be
-            # discarded by the topology (a supervisor's plan, a router's pick)
-            # but the call was still billed.
             context.record_usage(self.name, response.usage)
         return response
 
@@ -196,8 +164,6 @@ class LLMAgent(Agent):
                         usage=usage,
                     ),
                 )
-            # Record the model's turn, then answer every call it made — all of
-            # them, before the next request.
             messages.append(
                 {"role": "assistant", "content": text, "tool_calls": response.tool_calls}
             )
@@ -261,7 +227,6 @@ class LLMAgent(Agent):
                         usage=usage,
                     ),
                 )
-            # Execute the requested tool and feed the observation back.
             tool_name, arg = match.group(1), match.group(2).strip()
             tool = self.tools.get(tool_name)
             try:
@@ -273,7 +238,6 @@ class LLMAgent(Agent):
             messages.append({"role": "assistant", "content": text})
             messages.append({"role": "user", "content": f"OBSERVATION: {observation}"})
 
-        # Ran out of tool iterations — return whatever the last turn produced.
         return self._finish(
             context,
             AgentResult(

@@ -1,8 +1,3 @@
-"""A shared blackboard — the swarm's common working memory.
-
-Agents post messages and read/write named facts.  It is thread-safe so a
-parallel topology can fan out across worker threads and still share state.
-"""
 
 from __future__ import annotations
 
@@ -42,7 +37,6 @@ class Blackboard:
             return "\n".join(m.short(width) for m in self._log)
 
     def snapshot(self) -> Blackboard:
-        """Return an isolated copy of the current working memory."""
         copy = Blackboard()
         with self._lock:
             copy._facts = dict(self._facts)
@@ -50,13 +44,6 @@ class Blackboard:
         return copy
 
     def merge_from(self, other: Blackboard, message_offset: int = 0) -> None:
-        """Merge a worker's post-snapshot changes into this blackboard.
-
-        ``message_offset`` is the number of messages present in the snapshot,
-        so the initial transcript is not duplicated.  Facts are merged in the
-        caller's chosen order, which lets a topology provide deterministic
-        semantics even when workers finish out of order.
-        """
         with other._lock:
             messages = list(other._log[message_offset:])
             facts = dict(other._facts)

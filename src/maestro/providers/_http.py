@@ -1,17 +1,3 @@
-"""Tiny JSON-over-HTTP helper built on the standard library only.
-
-Keeping the transport dependency-free is what lets MAESTRO talk to Anthropic,
-OpenAI, any OpenAI-compatible gateway, and a local Ollama server without pulling
-in a single third-party package.
-
-Transient failures are retried *here* rather than in each provider, so every
-backend inherits the same behaviour: HTTP 429 (rate limited) and 529 (server
-overloaded) are retried with exponential backoff, honouring a ``retry-after``
-header whenever the server sends one.
-
-:func:`stream_lines` adds the streaming half of the transport — still stdlib
-only, since ``urllib`` response objects are line-iterable as bytes arrive.
-"""
 
 from __future__ import annotations
 
@@ -29,17 +15,10 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-#: Status codes worth another attempt.  429 means "slow down" and 529 is
-#: Anthropic's "overloaded"; both are explicitly transient.  Everything else —
-#: ordinary 4xx client mistakes and 5xx faults — is returned to the caller as-is
-#: so a bad request fails fast instead of being hammered three times.
 RETRY_STATUSES = frozenset({429, 529})
 
-#: Retries performed *after* the first attempt (so the default is 3 requests).
 DEFAULT_MAX_RETRIES = 2
-#: Seconds to wait before the first retry; doubled each time, clamped below.
 DEFAULT_BACKOFF = 0.5
-#: Upper bound on any single wait, including a server-supplied ``retry-after``.
 MAX_BACKOFF = 30.0
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 MAX_LINE_BYTES = 1024 * 1024
@@ -47,28 +26,14 @@ MAX_LINE_BYTES = 1024 * 1024
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        # Never forward API credentials or prompt bodies to another endpoint.
         return None
 
 
 def _allow_private_urls() -> bool:
-    """True only when ``MAESTRO_ALLOW_PRIVATE_URLS=true`` (Ollama/local dev).
-
-    Cloud providers must never exfiltrate API keys to private/loopback
-    endpoints; local Ollama (``http://localhost:11434``) opts in explicitly.
-    """
     return os.getenv("MAESTRO_ALLOW_PRIVATE_URLS", "").strip().lower() == "true"
 
 
 def validate_url(url: str) -> None:
-    """Block SSRF endpoints before any API key is sent.
-
-    Allows only ``http``/``https`` without userinfo/fragment; blocks
-    private/loopback/link-local/reserved/multicast/unspecified (plus cloud
-    metadata) unless :func:`_allow_private_urls` opts in — in which case
-    private + loopback are allowed (Ollama) but link-local/multicast/
-    unspecified/reserved/metadata stay blocked.
-    """
     parts = urlsplit(url)
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         raise ValueError("provider endpoint must be an HTTP(S) URL")
@@ -88,7 +53,6 @@ def validate_url(url: str) -> None:
     for info in infos:
         address = ipaddress.ip_address(str(info[4][0]).split("%%", 1)[0])
         address = getattr(address, "ipv4_mapped", None) or address
-        # Always forbidden: exfiltration/redirect targets.
         if (
             address.is_multicast
             or address.is_unspecified
@@ -129,7 +93,6 @@ class HttpResult:
     headers: dict[str, str] = field(default_factory=dict)
 
     def json(self) -> dict:
-        """Decode an object response, preserving malformed-body diagnostics."""
         if not self.body:
             return {"_parse_error": "empty response body", "_raw": ""}
         try:
@@ -144,7 +107,6 @@ class HttpResult:
             return {"_parse_error": str(exc), "_raw": self.body[:2000]}
 
     def retry_after(self) -> float | None:
-        """Seconds the server asked us to wait, or ``None`` if it did not say."""
         raw = ""
         for key, value in self.headers.items():
             if key.lower() == "retry-after":
@@ -156,7 +118,7 @@ class HttpResult:
             return max(0.0, float(raw))
         with contextlib.suppress(Exception):
             when = email.utils.parsedate_to_datetime(raw)
-            if when.tzinfo is None:  # HTTP-dates are GMT by definition.
+            if when.tzinfo is None:
                 when = when.replace(tzinfo=datetime.timezone.utc)
             return max(0.0, when.timestamp() - time.time())
         return None
@@ -172,7 +134,6 @@ def _collect_headers(source: object) -> dict[str, str]:
 
 
 def _attempt(url: str, data: bytes, headers: dict[str, str], timeout: float) -> HttpResult:
-    """One POST round-trip.  Never raises; failures come back as an HttpResult."""
     try:
         req = urllib.request.Request(url, data=data, headers=headers, method="POST")
         with _open(req, timeout) as resp:
@@ -207,7 +168,6 @@ def post_json(
     max_retries: int = DEFAULT_MAX_RETRIES,
     backoff: float = DEFAULT_BACKOFF,
 ) -> HttpResult:
-    """POST ``payload`` as JSON, returning an :class:`HttpResult` (never raises)."""
     data = json.dumps(payload).encode("utf-8")
     hdrs = {"Content-Type": "application/json", "Accept": "application/json"}
     hdrs.update(headers or {})
@@ -216,7 +176,6 @@ def post_json(
     result = HttpResult(error="no request attempted")
     for attempt in range(max(0, max_retries) + 1):
         if attempt:
-            # Prefer the server's own guidance; fall back to our backoff curve.
             wait = result.retry_after()
             if wait is None:
                 wait = delay
@@ -229,7 +188,7 @@ def post_json(
 
 
 class HttpStreamError(RuntimeError):
-    """A streamed request failed.  Raised by :func:`stream_lines` only."""
+    pass
 
 
 def stream_lines(
@@ -238,15 +197,6 @@ def stream_lines(
     headers: dict[str, str] | None = None,
     timeout: float = 120.0,
 ) -> Iterator[str]:
-    """POST *payload* as JSON and yield response lines as the server sends them.
-
-    Unlike :func:`post_json` this **raises** :class:`HttpStreamError` on failure
-    rather than returning a result object: a generator cannot hand back an error
-    value before it has yielded anything, and half a stream is not a result.
-    Providers catch it and turn it into a terminal
-    :class:`~maestro.providers.base.StreamEvent`, so the caller still never sees
-    an exception.
-    """
     data = json.dumps(payload).encode("utf-8")
     hdrs = {
         "Content-Type": "application/json",

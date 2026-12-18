@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""
-Run 10 varied prompts through the decision pipeline router and verify routing accuracy.
-
-This is an opt-in test — it requires a running Ollama daemon with llama3.1:8b pulled.
-"""
 
 from __future__ import annotations
 
@@ -14,15 +9,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-# CRITICAL: Allow localhost/private URLs for Ollama BEFORE importing maestro
 os.environ["MAESTRO_ALLOW_PRIVATE_URLS"] = "true"
 
-# Ensure we can import maestro from the local source tree
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from maestro.orchestrator import Orchestrator
 
-# 10 varied prompts with expected specialists
 TEST_CASES = [
     {
         "prompt": "Write a Python function to parse JSON and handle missing keys gracefully",
@@ -78,7 +70,6 @@ TEST_CASES = [
 
 
 def run_routing_test(spec_path: str, test_cases: list[dict]) -> dict:
-    """Run all test cases through the orchestrator and return results."""
     print(f"[validate] Loading spec from {spec_path}...")
     orch = Orchestrator.from_file(spec_path)
     print(f"[validate] Swarm loaded:\n{orch.describe()}")
@@ -112,7 +103,6 @@ def run_routing_test(spec_path: str, test_cases: list[dict]) -> dict:
                     routed_agent = event.get("detail", "").replace("→ ", "").strip()
                     break
 
-        # Fallback: check which agent actually ran (only one in router topology)
         if not routed_agent and result.per_agent:
             routed_agent = result.per_agent[0].name
 
@@ -157,7 +147,6 @@ def generate_report(
     date_str: str,
     time_str: str,
 ) -> tuple[Path, Path]:
-    """Generate markdown and JSONL reports."""
     base_name = f"decision_pipeline_validation_{date_str}_{time_str}"
 
     md_lines = [
@@ -279,7 +268,6 @@ def main():
         if not args.no_jsonl:
             print(f"[validate] JSONL record appended to {jsonl_path}")
 
-    # Exit with error code if accuracy is below threshold (e.g., 70%)
     if validation_result["accuracy"] < 70:
         print(
             f"[validate] WARNING: Routing accuracy "

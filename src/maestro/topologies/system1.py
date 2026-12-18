@@ -1,12 +1,3 @@
-"""System 1 topology — parallel evaluation of typed decision questions.
-
-A *System 1 topology* runs a decision-model agent (Laya, Jev, or Laya ONNX)
-against a state with multiple typed questions (choice / score / noul) in a
-single forward pass. The agent returns calibrated probabilities for every
-question, which are combined into a structured DecisionResult.
-
-This is the Jev / Laya / System One contract: state in, typed decisions out.
-"""
 
 from __future__ import annotations
 
@@ -16,7 +7,6 @@ from maestro.topologies.base import SwarmResult, Topology
 
 
 class System1Topology(Topology):
-    """System 1 decision-model topology."""
 
     name = "system1"
 
@@ -24,7 +14,6 @@ class System1Topology(Topology):
         if not agents:
             return SwarmResult(task=task, topology=self.name, error="no agents provided")
 
-        # System 1 topology uses exactly one decision-model agent
         decision_agent = agents[0]
 
         if decision_agent.kind not in ("decision", "laya", "laya-onnx", "jev"):
@@ -48,7 +37,7 @@ class System1Topology(Topology):
         if result.ok():
             return SwarmResult(
                 task=task,
-                final=result.output,  # JSON string of DecisionResult
+                final=result.output,
                 topology=self.name,
                 per_agent=[result],
                 tracer=context.tracer,

@@ -1,4 +1,3 @@
-"""Run tracing and token/cost accounting for swarms."""
 
 from __future__ import annotations
 

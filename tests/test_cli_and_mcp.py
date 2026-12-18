@@ -1,4 +1,3 @@
-"""CLI commands and the MCP server handler."""
 
 from __future__ import annotations
 
@@ -55,8 +54,6 @@ def test_cli_validate_bad_spec_returns_1(tmp_path):
 
 
 def test_cli_init_json_output_is_valid_json(tmp_path):
-    # A .json target must contain actual JSON, not the YAML template — this
-    # used to write YAML into a .json file, which then failed to parse.
     out = tmp_path / "swarm.json"
     assert main(["init", str(out), "--topology", "supervisor", "--agents", "lead,worker"]) == 0
     data = json.loads(out.read_text(encoding="utf-8"))

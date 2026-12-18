@@ -1,4 +1,3 @@
-"""Topology registry — build a topology from its name + params."""
 
 from __future__ import annotations
 

@@ -1,15 +1,3 @@
-"""Drive an external MCP (Model Context Protocol) server as a swarm member.
-
-MCP is the ecosystem's designated integration point — both I.S.A.A.C.
-(``isaac mcp-serve``) and O.L.I.V.I.A. (``olivia mcp-serve``) expose one.  This
-adapter speaks the stdio transport (newline-delimited JSON-RPC 2.0): it launches
-the server, performs the ``initialize`` handshake, calls a single named tool,
-and returns its text content.
-
-The implementation is intentionally small and defensive — a fresh process per
-call, hard timeouts, and graceful error capture — rather than a full persistent
-MCP client.  For heavy use prefer :class:`~maestro.agents.cli_agent.CLIAgent`.
-"""
 
 from __future__ import annotations
 
@@ -86,8 +74,6 @@ class MCPAgent(Agent):
         return self._finish(context, AgentResult(self.name, self.role, output=text))
 
     def _call_tool(self, task: str) -> str:
-        # Mesmo filtro do CLIAgent: ambiente mínimo + allowlist, sem vazar
-        # secrets do pai (*KEY/*TOKEN*/etc). Nunca herda os.environ cru.
         run_env = _filtered_env(self.env)
         proc = subprocess.Popen(
             self.server_cmd,

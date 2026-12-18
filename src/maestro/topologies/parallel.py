@@ -1,10 +1,3 @@
-"""Parallel (fan-out / map-reduce) topology.
-
-Every worker tackles the same task concurrently; an optional *aggregator* agent
-then reduces their outputs into one answer.  With no aggregator the worker
-outputs are concatenated, labelled by agent.  Good for ensembles, brainstorming,
-and self-consistency.
-"""
 
 from __future__ import annotations
 
@@ -34,9 +27,6 @@ class ParallelTopology(Topology):
 
         max_workers = max(1, min(len(workers), self.params.get("max_workers", 8)))
         results: list[AgentResult] = []
-        # Every worker gets the same initial snapshot.  Their writes are merged
-        # only after all workers finish, so fan-out remains independent and
-        # reproducible while the aggregator still sees the complete transcript.
         initial = context.blackboard.snapshot()
         message_offset = len(initial.messages())
         completed_contexts = []
@@ -55,8 +45,6 @@ class ParallelTopology(Topology):
                     )
                 )
             for worker, worker_context, fut, deadline in jobs:
-                # Bound each worker by its own timeout so one hung backend
-                # cannot stall the whole swarm; exceptions become error results.
                 remaining = max(0.0, deadline - time.monotonic())
                 try:
                     results.append(fut.result(timeout=remaining))
@@ -70,7 +58,7 @@ class ParallelTopology(Topology):
                             error=f"worker timed out after {remaining:.1f}s",
                         )
                     )
-                except Exception as exc:  # never let one worker kill the swarm
+                except Exception as exc:
                     results.append(
                         AgentResult(
                             name=worker.name,
@@ -79,7 +67,6 @@ class ParallelTopology(Topology):
                         )
                     )
         finally:
-            # __exit__ waits for running workers, defeating result(timeout=...).
             pool.shutdown(wait=False, cancel_futures=True)
         for worker_context in completed_contexts:
             context.blackboard.merge_from(worker_context.blackboard, message_offset)

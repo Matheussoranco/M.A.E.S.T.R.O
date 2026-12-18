@@ -1,9 +1,3 @@
-"""Local Ollama backend (stdlib transport) — first-class local-LLM support.
-
-Ollama speaks the OpenAI *function* shape for tools but streams newline-
-delimited JSON rather than SSE, so both halves are implemented here rather than
-inherited from the OpenAI client.
-"""
 
 from __future__ import annotations
 
@@ -19,15 +13,12 @@ DEFAULT_MODEL = "llama3.1"
 
 
 def to_messages(messages: list[dict], system: str = "") -> list[dict]:
-    """Translate MAESTRO's neutral history into Ollama chat messages."""
     chat: list[dict] = []
     if system:
         chat.append({"role": "system", "content": system})
     for msg in messages:
         role = msg.get("role", "user")
         if role == "tool":
-            # Ollama identifies a result by position and (optionally) name; it
-            # has no tool_call_id, so the id is simply dropped here.
             entry = {"role": "tool", "content": str(msg.get("content", ""))}
             if msg.get("name"):
                 entry["tool_name"] = str(msg["name"])
@@ -59,8 +50,6 @@ def _parse_calls(raw_calls: list) -> list[ToolCall]:
             ToolCall(
                 name=str(fn.get("name", "")),
                 arguments=parse_arguments(fn.get("arguments")),
-                # Ollama sends no correlation id; synthesize a stable one so the
-                # neutral history still pairs calls with their results.
                 id=str(item.get("id") or f"ollama-{i}"),
             )
         )
@@ -68,12 +57,6 @@ def _parse_calls(raw_calls: list) -> list[ToolCall]:
 
 
 class OllamaClient(LLMClient):
-    """Talks to a local Ollama daemon's ``/api/chat`` endpoint.
-
-    Reported as *available* whenever a base URL is configured — reachability is
-    only known at call time, and the call fails gracefully (returns an error in
-    the :class:`LLMResponse`) rather than raising, so a swarm keeps running.
-    """
 
     name = "ollama"
     supports_streaming = True
@@ -166,7 +149,6 @@ class OllamaClient(LLMClient):
         saw_frame = False
         try:
             for line in stream_lines(f"{self.base_url}/api/chat", payload, timeout=self.timeout):
-                # Ollama streams NDJSON: one complete JSON object per line.
                 if not line.strip():
                     continue
                 try:

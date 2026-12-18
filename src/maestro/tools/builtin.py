@@ -1,9 +1,3 @@
-"""A small, safe set of built-in tools.
-
-Deliberately conservative — no shell, no arbitrary file writes, no network by
-default — so a swarm can be handed tools without opening a hole.  Richer/riskier
-capabilities are better delegated to a sibling agent (I.S.A.A.C. has a sandbox).
-"""
 
 from __future__ import annotations
 

@@ -1,9 +1,3 @@
-"""A zero-setup demo swarm.
-
-Runs entirely on the deterministic ``echo`` backend, so ``maestro demo`` shows a
-full supervisor→workers→synthesis flow with no keys, no network, no local model.
-Swap the providers for ``anthropic`` / ``ollama`` / etc. to make it real.
-"""
 
 from __future__ import annotations
 
@@ -54,7 +48,6 @@ def run_demo(
     task: str = "Design a plan to evaluate a new AI agent on ARC-AGI-2.",
     trace: bool = True,
 ):
-    """Build and run the demo swarm; returns a :class:`SwarmResult`."""
     from maestro.orchestrator import Orchestrator
 
     return Orchestrator.from_dict(demo_spec()).run(task, trace=trace)

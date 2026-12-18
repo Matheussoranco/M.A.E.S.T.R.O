@@ -1,18 +1,3 @@
-"""Tool abstraction, usable from both tool-calling paths.
-
-A tool is declared once and works two ways:
-
-* **Native function calling** — :meth:`Tool.schema` yields the JSON Schema a
-  provider advertises, and :meth:`Tool.call` receives the model's parsed
-  arguments dict.
-* **ReAct fallback** — :meth:`Tool.run` takes the single-line string argument of
-  the plain-text protocol, which every backend can produce.
-
-The default schema is a single required string called ``input``, so the simplest
-tools need declare nothing extra and behave identically down both paths.  Give a
-tool a richer :attr:`Tool.parameters` schema and override :meth:`Tool.call` when
-it needs real structured arguments.
-"""
 
 from __future__ import annotations
 
@@ -20,22 +5,19 @@ import abc
 import json
 from collections.abc import Callable
 
-#: The argument name used by the default single-string schema.
 DEFAULT_ARG = "input"
 
 
 class ToolError(RuntimeError):
-    """A tool failed in a way that should be reported, not crash the swarm."""
+    pass
 
 
 class Tool(abc.ABC):
     name: str = "tool"
     description: str = ""
-    #: JSON Schema for the arguments.  ``None`` ⇒ the single-string default.
     parameters: dict | None = None
 
     def schema(self) -> dict:
-        """The JSON Schema advertised to native function-calling backends."""
         if self.parameters:
             return self.parameters
         return {
@@ -51,16 +33,9 @@ class Tool(abc.ABC):
 
     @abc.abstractmethod
     def run(self, arg: str) -> str:
-        """Execute the tool on *arg* and return an observation string."""
+        pass
 
     def call(self, arguments: dict) -> str:
-        """Execute the tool from a native function call's arguments.
-
-        The default collapses the arguments to the single string
-        :meth:`run` expects: the ``input`` key if present, else a lone value,
-        else the whole payload as JSON.  Tools with a real multi-argument schema
-        should override this instead of parsing JSON inside :meth:`run`.
-        """
         if not isinstance(arguments, dict):
             return self.run(str(arguments))
         if DEFAULT_ARG in arguments:
@@ -76,7 +51,6 @@ class Tool(abc.ABC):
 
 
 class FunctionTool(Tool):
-    """Wrap a plain ``str -> str`` callable as a tool."""
 
     def __init__(
         self,

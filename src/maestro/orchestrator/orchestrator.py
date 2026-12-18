@@ -1,12 +1,3 @@
-"""The Orchestrator — turn a spec into a live swarm and conduct it.
-
-This is the top-level entry point most callers use::
-
-    from maestro import Orchestrator
-    orch = Orchestrator.from_file("examples/research_swarm.yaml")
-    result = orch.run("Summarize the state of markerless biomechanics.")
-    print(result.final)
-"""
 
 from __future__ import annotations
 
@@ -21,7 +12,6 @@ from maestro.topologies.base import SwarmResult
 
 
 class Orchestrator:
-    """Builds and runs swarms from :class:`SwarmSpec` objects."""
 
     def __init__(self, spec: SwarmSpec, settings=None) -> None:
         self.spec = spec

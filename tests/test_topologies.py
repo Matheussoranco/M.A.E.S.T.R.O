@@ -1,4 +1,3 @@
-"""Topologies — every composition pattern runs and produces sane structure."""
 
 from __future__ import annotations
 
@@ -33,7 +32,6 @@ def test_parallel_workers_use_one_initial_blackboard_snapshot():
     res = Swarm("s", agents, build_topology("parallel")).run("task")
 
     assert res.ok()
-    # No worker should see another worker's output while fan-out is running.
     for agent_result in res.per_agent:
         assert "- a:" not in agent_result.output
         assert "- b:" not in agent_result.output
@@ -44,7 +42,6 @@ def test_parallel_with_aggregator_uses_it():
     agents = [_agent("a"), _agent("b"), _agent("reducer")]
     res = Swarm("s", agents, build_topology("parallel", aggregator="reducer")).run("task")
     assert res.ok()
-    # Final is the aggregator's own output (echo persona tag present).
     assert res.per_agent[-1].name == "reducer"
     assert res.per_agent[-1].output == res.final
 

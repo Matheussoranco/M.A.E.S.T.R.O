@@ -1,9 +1,3 @@
-"""Environment-driven settings.
-
-All configuration is read from ``MAESTRO_*`` (and standard provider) environment
-variables so nothing secret is ever committed.  Everything has a sensible
-default; the object is cheap to construct and safe to import with no env at all.
-"""
 
 from __future__ import annotations
 
@@ -30,14 +24,6 @@ def _bool(name: str, default: bool) -> bool:
 
 
 def _default_stub_fallback() -> bool:
-    """Default for ``allow_stub_fallback``: False, except demo/test.
-
-    Explicit ``MAESTRO_ALLOW_STUB`` always wins.  Otherwise True only when
-    running under pytest (``PYTEST_CURRENT_TEST`` set or ``pytest`` already
-    imported) or when ``MAESTRO_DEMO=1`` is set — every other context
-    defaults to False so production failures surface instead of silently
-    degrading to the ``echo`` stub.
-    """
     import sys as _sys
 
     raw = os.environ.get("MAESTRO_ALLOW_STUB")
@@ -74,13 +60,10 @@ def _env_int(name: str, default: int) -> int:
 
 @dataclass
 class Settings:
-    """Resolved runtime configuration."""
 
-    # Default provider used when a swarm/agent does not name one explicitly.
     default_provider: str = field(default_factory=lambda: _env("MAESTRO_PROVIDER", default="echo"))
     default_model: str = field(default_factory=lambda: _env("MAESTRO_MODEL", default=""))
 
-    # Credentials (read from the conventional variable names as well).
     anthropic_api_key: str = field(
         default_factory=lambda: _env("MAESTRO_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY")
     )
@@ -109,28 +92,17 @@ class Settings:
         )
     )
 
-    # When a requested provider is unavailable (missing key, unreachable host)
-    # fall back to the deterministic offline ``echo`` backend instead of failing,
-    # so a swarm's structure can always be exercised.  Off by default outside
-    # demo/test: silent stub use in production hides billing/config errors.
-    # Opt in explicitly via ``MAESTRO_ALLOW_STUB=1`` (or ``--allow-stub`` on
-    # the CLI).  Under pytest the default stays True so the offline suite
-    # remains deterministic without extra env setup.
     allow_stub_fallback: bool = field(default_factory=_default_stub_fallback)
 
     request_timeout: float = field(default_factory=lambda: _env_float("MAESTRO_TIMEOUT", 120.0))
     max_tokens: int = field(default_factory=lambda: _env_int("MAESTRO_MAX_TOKENS", 1024))
 
-    # Commands used to enlist the sibling projects as swarm members.  Overridable
-    # so users with per-project virtualenvs can point at the right interpreter,
-    # e.g. ``MAESTRO_ISAAC_CMD="C:/…/I.S.A.A.C/.venv/Scripts/python.exe -m isaac agent"``.
     isaac_cmd: str = field(default_factory=lambda: _env("MAESTRO_ISAAC_CMD", default="isaac agent"))
     olivia_cmd: str = field(
         default_factory=lambda: _env("MAESTRO_OLIVIA_CMD", default="olivia ask")
     )
 
     def redacted(self) -> dict[str, object]:
-        """A dict view safe to print — secrets replaced by a presence flag."""
         return {
             "default_provider": self.default_provider,
             "default_model": self.default_model or "(provider default)",
@@ -152,7 +124,6 @@ settings = Settings()
 
 
 def reload() -> Settings:
-    """Re-read the environment and refresh the module-level ``settings``."""
     global settings
     settings = Settings()
     return settings

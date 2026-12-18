@@ -1,10 +1,3 @@
-"""Router topology — pick the single best-suited agent and run only it.
-
-Cheap and effective when a task belongs to one specialist.  Routing is by
-keyword overlap against each agent's name/role/description by default; if a
-``router`` agent is designated it is asked to choose (falling back to keyword
-scoring when it cannot).
-"""
 
 from __future__ import annotations
 

@@ -1,13 +1,3 @@
-"""Decision-model agents — System 1 models that return typed, calibrated decisions.
-
-A *decision model* evaluates a state and typed questions (choice / score / noul)
-in a single forward pass, returning structured answers with probabilities.
-This is the Jev / Laya / System One contract.
-
-Two backends are supported:
-- **Laya** — local PyTorch or ONNX Runtime (no API key, self-hosted)
-- **Jev** — TypeSafe's hosted API (requires API key, sub-500ms)
-"""
 
 from __future__ import annotations
 
@@ -22,37 +12,33 @@ from maestro.providers._http import post_json
 from maestro.swarm.context import RunContext
 from maestro.telemetry.usage import Usage
 
-# Decision primitives (match TypeSafe Jev / Laya wire protocol)
 
 
 @dataclass
 class ChoiceQuestion:
-    """Pick one option from a defined set."""
 
     type: str = "choice"
     instructions: str = ""
     criteria: dict[str, str | None] = field(
         default_factory=dict
-    )  # option -> description (None = no desc)
+    )
 
 
 @dataclass
 class ScoreQuestion:
-    """Rate the state on an ordered rubric."""
 
     type: str = "score"
     instructions: str = ""
-    criteria: list[str] = field(default_factory=list)  # level descriptions, 0..N
+    criteria: list[str] = field(default_factory=list)
 
 
 @dataclass
 class NoulQuestion:
-    """Is this statement true? Returns P(true)."""
 
     type: str = "noul"
     instructions: str = ""
-    criteria: dict[str, str] | None = None  # {"true": "...", "false": "..."} optional
-    labels: dict[str, str] | None = None  # {"true": "A", "false": "B"} optional
+    criteria: dict[str, str] | None = None
+    labels: dict[str, str] | None = None
 
 
 Question = ChoiceQuestion | ScoreQuestion | NoulQuestion
@@ -70,7 +56,7 @@ class ScoreAnswer:
     score: float
     probabilities: dict[int, float]
     confidence: float
-    legend: dict[int, str]  # level -> description
+    legend: dict[int, str]
 
 
 @dataclass
@@ -83,11 +69,10 @@ Answer = ChoiceAnswer | ScoreAnswer | NoulAnswer
 
 @dataclass
 class DecisionResult:
-    """Structured result from a decision-model call."""
 
     answers: dict[str, Answer] = field(default_factory=dict)
-    routing: dict[str, Any] | None = None  # Laya routing metadata
-    usage: dict[str, int] = field(default_factory=dict)  # input_tokens, output_tokens
+    routing: dict[str, Any] | None = None
+    usage: dict[str, int] = field(default_factory=dict)
     model: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
 
@@ -126,12 +111,6 @@ class DecisionResult:
 
 
 class DecisionAgent(Agent):
-    """Base class for System 1 decision-model agents.
-
-    Decision agents don't generate text — they evaluate typed questions against
-    a state and return calibrated probabilities. The task string is the state;
-    questions are passed via RunContext.metadata['questions'] or agent config.
-    """
 
     kind = "decision"
 
@@ -153,10 +132,8 @@ class DecisionAgent(Agent):
         return self.default_questions
 
     def _get_state(self, task: str, context: RunContext | None) -> str | dict | list:
-        # Allow state to be passed as structured data in metadata
         if context and "state" in context.scratch:
             return context.scratch["state"]
-        # Otherwise task is the state
         return task
 
 
@@ -210,7 +187,6 @@ def _parse_answers(result: dict) -> dict[str, Answer]:
 
 
 class LayaAgent(DecisionAgent):
-    """Laya System 1 decision model via local PyTorch."""
 
     kind = "laya"
 
@@ -220,8 +196,8 @@ class LayaAgent(DecisionAgent):
         role: str = "decision-model",
         description: str = "Laya — fast local System 1 decision engine",
         default_questions: dict[str, Question] | None = None,
-        model: str = "router",  # "router", "english", "multilingual", "typed-decisions"
-        device: str | None = None,  # "cuda", "cpu", "mps", "xpu", None=auto
+        model: str = "router",
+        device: str | None = None,
         preload: bool = False,
         max_loaded: int = 2,
         lang_guess: str | None = None,
@@ -353,7 +329,6 @@ class LayaAgent(DecisionAgent):
 
 
 class LayaONNXAgent(DecisionAgent):
-    """Laya System 1 decision model via ONNX Runtime (no PyTorch at runtime)."""
 
     kind = "laya-onnx"
 
@@ -363,10 +338,10 @@ class LayaONNXAgent(DecisionAgent):
         role: str = "decision-model",
         description: str = "Laya ONNX — fast CPU-optimized System 1 decisions",
         default_questions: dict[str, Question] | None = None,
-        model_id: str = "convaiinnovations/laya",  # HF repo or local path
+        model_id: str = "convaiinnovations/laya",
         onnx_path: str = "laya.onnx",
         token: str | None = None,
-        subfolder: str | None = None,  # "multilingual", "typed-decisions"
+        subfolder: str | None = None,
         revision: str | None = None,
         timeout: float = 30.0,
     ) -> None:
@@ -434,7 +409,6 @@ class LayaONNXAgent(DecisionAgent):
         agent = self._get_agent()
 
         try:
-            # ONNXAgent uses system_one API (matches Jev wire protocol)
             result = agent.system_one(state, laya_questions)
 
             decision_result = DecisionResult(
@@ -479,7 +453,6 @@ class LayaONNXAgent(DecisionAgent):
 
 
 class JevAgent(DecisionAgent):
-    """TypeSafe Jev — hosted System 1 decision model via HTTP API."""
 
     kind = "jev"
 
@@ -489,7 +462,7 @@ class JevAgent(DecisionAgent):
         role: str = "decision-model",
         description: str = "Jev — TypeSafe hosted System 1 decision API",
         default_questions: dict[str, Question] | None = None,
-        model: str = "jev-latest",  # "jev-latest", "jev-1.13.0", "jev-preview"
+        model: str = "jev-latest",
         api_key: str | None = None,
         base_url: str = "https://api.typesafe.ai",
         timeout: float = 30.0,
@@ -515,7 +488,6 @@ class JevAgent(DecisionAgent):
                     base_url=self.base_url,
                 )
             except ImportError:
-                # Fallback to raw HTTP
                 self._client = "raw_http"
         return self._client
 
@@ -692,11 +664,9 @@ class JevAgent(DecisionAgent):
         return DecisionResult(answers=answers, usage=usage, model=model)
 
 
-# Decision presets (matching Laya's built-in presets)
 
 
 def triage_questions() -> dict[str, Question]:
-    """Customer support triage preset."""
     return {
         "department": ChoiceQuestion(
             instructions="Which department should handle this request?",
@@ -721,7 +691,6 @@ def triage_questions() -> dict[str, Question]:
 
 
 def email_questions() -> dict[str, Question]:
-    """Email classification preset."""
     return {
         "category": ChoiceQuestion(
             instructions="What type of email is this?",
@@ -744,7 +713,6 @@ def email_questions() -> dict[str, Question]:
 
 
 def guard_questions() -> dict[str, Question]:
-    """Content moderation / guardrail preset."""
     return {
         "violation": ChoiceQuestion(
             instructions="Does this content violate policy? If so, which category?",
@@ -770,7 +738,6 @@ def guard_questions() -> dict[str, Question]:
 
 
 def moderation_questions() -> dict[str, Question]:
-    """Detailed moderation preset."""
     return {
         "action": ChoiceQuestion(
             instructions="What moderation action is appropriate?",
@@ -797,7 +764,6 @@ def moderation_questions() -> dict[str, Question]:
 
 
 def router_questions() -> dict[str, Question]:
-    """Agent/task routing preset."""
     return {
         "route_to": ChoiceQuestion(
             instructions="Which agent or system should handle this task?",

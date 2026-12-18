@@ -1,34 +1,8 @@
-"""Token & cost accounting for a swarm run.
-
-Two ideas carry this module.
-
-**Unknown is not zero.**  A backend that reports no usage at all (a local
-llama.cpp build, a gateway that strips the field) must not be reported as having
-consumed zero tokens — that is a measurement, and we did not make it.  Every
-count here is therefore ``int | None``: ``None`` means *nobody told us*, ``0``
-means *the provider said zero*.  The same rule applies to money: a model with no
-entry in the price table has an **unknown** cost, never a free one.
-
-**Roll up, never invent.**  :class:`UsageTotals` sums what was measured and keeps
-a running count of the calls it could *not* account for, so a total always
-arrives with the caveats attached (see :meth:`UsageTotals.render`).
-"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-#: List prices in US dollars per **million** tokens, as ``(input, output)``.
-#:
-#: Matching is a case-insensitive substring test against the model id, so dated
-#: snapshots ("claude-opus-5-20260401") and vendor-prefixed ids
-#: ("anthropic.claude-sonnet-5", as used on Bedrock) resolve to the same entry.
-#: Longer keys are tried first, so a more specific family always wins.
-#:
-#: Only models whose price MAESTRO can state with confidence are listed.  An
-#: unlisted model is *unpriced*, not free — register it yourself with
-#: :func:`register_price` (or a ``prices:`` block in a swarm spec) if you want
-#: costs for it.  Prices go stale; treat this table as a default, not gospel.
 _PRICES: dict[str, tuple[float, float]] = {
     "claude-fable-5": (10.0, 50.0),
     "claude-mythos-5": (10.0, 50.0),
@@ -43,12 +17,10 @@ _PRICES: dict[str, tuple[float, float]] = {
 
 
 def register_price(model: str, input_per_mtok: float, output_per_mtok: float) -> None:
-    """Teach MAESTRO what *model* costs, in dollars per million tokens."""
     _PRICES[model.strip().lower()] = (float(input_per_mtok), float(output_per_mtok))
 
 
 def price_for(model: str) -> tuple[float, float] | None:
-    """Return ``(input, output)`` dollars per million tokens, or ``None``."""
     name = (model or "").strip().lower()
     if not name:
         return None
@@ -59,13 +31,11 @@ def price_for(model: str) -> tuple[float, float] | None:
 
 
 def known_prices() -> dict[str, tuple[float, float]]:
-    """A copy of the price table (for ``maestro prices`` and tests)."""
     return dict(_PRICES)
 
 
 @dataclass(frozen=True)
 class Usage:
-    """What one backend call consumed."""
 
     provider: str = ""
     model: str = ""
@@ -74,7 +44,6 @@ class Usage:
 
     @property
     def measured(self) -> bool:
-        """True when the provider reported at least one token count."""
         return self.input_tokens is not None or self.output_tokens is not None
 
     @property
@@ -84,11 +53,6 @@ class Usage:
         return (self.input_tokens or 0) + (self.output_tokens or 0)
 
     def cost(self, prices: dict[str, tuple[float, float]] | None = None) -> float | None:
-        """Dollar cost of this call, or ``None`` if it cannot be priced.
-
-        Unknown either way — no price for the model, or no measured tokens —
-        yields ``None`` rather than a confident-looking ``0.0``.
-        """
         if not self.measured:
             return None
         rate = None
@@ -105,7 +69,6 @@ class Usage:
         return (self.input_tokens or 0) / 1e6 * rate[0] + (self.output_tokens or 0) / 1e6 * rate[1]
 
     def as_dict(self) -> dict[str, object]:
-        """A JSON-safe view.  Unknown counts stay ``None``, never ``0``."""
         return {
             "provider": self.provider,
             "model": self.model,
@@ -116,13 +79,11 @@ class Usage:
 
 @dataclass
 class UsageTotals:
-    """Aggregate usage, with an explicit account of what could not be measured."""
 
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0
     calls: int = 0
-    #: Calls whose provider reported no token counts at all.
     unmeasured_calls: int = 0
     unpriced_calls: int = 0
     per_agent: dict[str, UsageTotals] = field(default_factory=dict)
@@ -134,22 +95,18 @@ class UsageTotals:
 
     @property
     def tokens_complete(self) -> bool:
-        """True when every call contributed a measurement."""
         return self.calls > 0 and self.unmeasured_calls == 0
 
     @property
     def cost_complete(self) -> bool:
-        """True when every call was both measured *and* priced."""
         return self.calls > 0 and self.unmeasured_calls == 0 and self.unpriced_calls == 0
 
     @property
     def cost(self) -> float | None:
-        """Total cost, or ``None`` when no call could be priced at all."""
         priced = self.calls - self.unmeasured_calls - self.unpriced_calls
         return self.cost_usd if priced > 0 else None
 
     def add(self, usage: Usage, prices: dict[str, tuple[float, float]] | None = None) -> None:
-        """Fold one call into this total (flat — no per-agent/provider split)."""
         self.calls += 1
         if not usage.measured:
             self.unmeasured_calls += 1
@@ -168,7 +125,6 @@ class UsageTotals:
         by_agent: dict[str, list[Usage]],
         prices: dict[str, tuple[float, float]] | None = None,
     ) -> UsageTotals:
-        """Roll ``{agent_name: [Usage, …]}`` up into a full breakdown."""
         totals = cls()
         for agent, uses in by_agent.items():
             for usage in uses:
@@ -203,15 +159,12 @@ class UsageTotals:
         elif self.unpriced_calls:
             money = f"${cost:.6f} (partial: {self.unpriced_calls} unpriced call(s))"
         elif not self.tokens_complete:
-            # Everything we could measure was priced, but not everything was
-            # measured — so the figure is a floor, for a different reason.
             money = f"${cost:.6f} (partial: some calls reported no usage)"
         else:
             money = f"${cost:.6f}"
         return f"{tokens}  {money}"
 
     def render(self) -> str:
-        """A human-readable usage report, caveats included."""
         lines = [f"calls:    {self.calls}", f"tokens:   {self._one_line()}"]
         if self.per_agent:
             lines.append("per agent:")

@@ -1,4 +1,3 @@
-"""MCP server exposing MAESTRO — see :mod:`maestro.mcp.server`."""
 
 from __future__ import annotations
 

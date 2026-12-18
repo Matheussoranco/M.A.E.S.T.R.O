@@ -1,14 +1,3 @@
-"""OpenAI + OpenAI-compatible backend (stdlib transport).
-
-One class covers a large slice of the ecosystem, because so many gateways speak
-the ``/chat/completions`` dialect: OpenAI itself, Groq, Together, OpenRouter,
-Fireworks, DeepInfra, vLLM, LM Studio, and llama.cpp's ``--api`` server.  Point
-``base_url`` at any of them.
-
-Native function calling and SSE streaming are both implemented here.  Gateways
-vary in how faithfully they reproduce either; both paths degrade to "no tool
-calls / one chunk" rather than failing, so a thin gateway still works.
-"""
 
 from __future__ import annotations
 
@@ -24,7 +13,6 @@ DEFAULT_MODEL = "gpt-4o-mini"
 
 
 def to_messages(messages: list[dict], system: str = "") -> list[dict]:
-    """Translate MAESTRO's neutral history into chat-completions messages."""
     chat: list[dict] = []
     if system:
         chat.append({"role": "system", "content": system})
@@ -80,7 +68,6 @@ def _parse_calls(raw_calls: list) -> list[ToolCall]:
 
 
 class OpenAICompatClient(LLMClient):
-    """Chat-completions client for OpenAI and any compatible endpoint."""
 
     supports_streaming = True
     supports_tools = True
@@ -101,7 +88,6 @@ class OpenAICompatClient(LLMClient):
         self.timeout = timeout
         self.name = name
         self.options = dict(options or {})
-        # Local servers (vLLM, LM Studio, llama.cpp) accept any/empty key.
         self._require_key = require_key
 
     @property
@@ -201,8 +187,6 @@ class OpenAICompatClient(LLMClient):
 
         payload = self._payload(messages, system, max_tokens, temperature, tools)
         payload["stream"] = True
-        # Ask for the usage frame; gateways that don't know the option ignore it,
-        # and we then honestly report usage as unknown rather than as zero.
         payload["stream_options"] = {"include_usage": True}
 
         parts: list[str] = []
@@ -257,8 +241,6 @@ class OpenAICompatClient(LLMClient):
                     if chunk:
                         parts.append(chunk)
                         yield StreamEvent(text=chunk)
-                    # Tool calls stream in fragments keyed by `index`: the name
-                    # and id arrive once, the arguments accumulate as a string.
                     for call in delta.get("tool_calls") or []:
                         slot = pending.setdefault(
                             int(call.get("index", 0)), {"id": "", "name": "", "args": ""}

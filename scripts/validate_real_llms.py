@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-"""
-Live validation script for MAESTRO swarms with real Ollama LLMs.
-
-Supports multiple topologies:
-- debate: Runs the debate_swarm.yaml spec (default)
-- router / decision_pipeline: Runs the decision_pipeline.yaml spec with 10 test cases
-
-Produces:
-- Dated Markdown report with outcomes, outputs, traces, and token usage
-- JSONL report with structured data for programmatic analysis
-
-This is an opt-in test — it requires a running Ollama daemon with llama3.1:8b pulled.
-"""
 
 from __future__ import annotations
 
@@ -22,15 +9,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-# CRITICAL: Allow localhost/private URLs for Ollama BEFORE importing maestro
 os.environ["MAESTRO_ALLOW_PRIVATE_URLS"] = "true"
 
-# Ensure we can import maestro from the local source tree
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from maestro.orchestrator import Orchestrator
 
-# 10 varied prompts with expected specialists for decision pipeline
 DECISION_PIPELINE_TESTS = [
     {
         "prompt": "Write a Python function to parse JSON and handle missing keys gracefully",
@@ -86,9 +70,6 @@ DECISION_PIPELINE_TESTS = [
 
 
 def run_debate(spec_path: str, task: str) -> tuple[bool, str, str]:
-    """
-    Run the debate swarm and return (success, markdown_report, jsonl_line).
-    """
     print(f"[validate] Loading spec from {spec_path}...")
     orch = Orchestrator.from_file(spec_path)
     print(f"[validate] Swarm loaded:\n{orch.describe()}")
@@ -187,9 +168,6 @@ def run_debate(spec_path: str, task: str) -> tuple[bool, str, str]:
 
 
 def run_decision_pipeline(spec_path: str) -> dict:
-    """
-    Run all 10 decision pipeline test cases and return validation results.
-    """
     print(f"[validate] Loading spec from {spec_path}...")
     orch = Orchestrator.from_file(spec_path)
     print(f"[validate] Swarm loaded:\n{orch.describe()}")
@@ -223,7 +201,6 @@ def run_decision_pipeline(spec_path: str) -> dict:
                     routed_agent = event.get("detail", "").replace("→ ", "").strip()
                     break
 
-        # Fallback: check which agent actually ran (only one in router topology)
         if not routed_agent and result.per_agent:
             routed_agent = result.per_agent[0].name
 
@@ -271,7 +248,6 @@ def generate_debate_report(
     date_str: str,
     time_str: str,
 ) -> tuple[Path, Path]:
-    """Generate markdown and JSONL reports for debate validation."""
     base_name = f"debate_validation_{date_str}_{time_str}"
 
     md_lines = [
@@ -343,7 +319,6 @@ def generate_decision_pipeline_report(
     date_str: str,
     time_str: str,
 ) -> tuple[Path, Path]:
-    """Generate markdown and JSONL reports for decision pipeline validation."""
     base_name = f"decision_pipeline_validation_{date_str}_{time_str}"
 
     md_lines = [
@@ -492,7 +467,7 @@ def main():
                         if "## Final Verdict" in markdown
                         else ""
                     ),
-                    "agents": [],  # Will be extracted from markdown if needed
+                    "agents": [],
                     "trace": [],
                     "usage": {},
                 },
@@ -522,7 +497,6 @@ def main():
             if not args.no_jsonl:
                 print(f"[validate] JSONL record appended to {jsonl_path}")
 
-        # Exit with error code if accuracy is below threshold (e.g., 70%)
         if validation_result["accuracy"] < 70:
                 print(
                     f"[validate] WARNING: Routing accuracy "

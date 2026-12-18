@@ -1,15 +1,3 @@
-"""Supervisor (hierarchical) topology — the canonical agent-swarm pattern.
-
-A supervisor agent decomposes the task into per-worker subtasks, the workers
-execute (in parallel), and the supervisor synthesizes their results into the
-final answer.  This mirrors the planner→workers→aggregator structure used by
-production multi-agent systems.
-
-Planning is *best-effort*: the supervisor is asked for a JSON assignment list.
-If it returns one, it drives the swarm; if it cannot (e.g. offline echo backend),
-the topology degrades to fan-out — every worker gets the original task — so the
-swarm still runs and produces output.
-"""
 
 from __future__ import annotations
 
@@ -67,8 +55,6 @@ class SupervisorTopology(Topology):
         pool = ThreadPoolExecutor(max_workers=max_workers)
         completed_contexts = []
         try:
-            # Workers must all see the same post-planning snapshot.  Otherwise
-            # completion order changes the prompts and therefore the synthesis.
             initial = context.blackboard.snapshot()
             message_offset = len(initial.messages())
             worker_contexts = []
@@ -88,8 +74,6 @@ class SupervisorTopology(Topology):
                     )
                 )
             for worker, fut, deadline, worker_context in futures:
-                # Bound each worker by its own timeout so one hung backend
-                # cannot stall the whole swarm; exceptions become error results.
                 timeout = max(0.0, deadline - time.monotonic())
                 try:
                     results.append(fut.result(timeout=timeout))
@@ -103,7 +87,7 @@ class SupervisorTopology(Topology):
                             error=f"worker timed out after {timeout:.1f}s",
                         )
                     )
-                except Exception as exc:  # never let one worker kill the swarm
+                except Exception as exc:
                     results.append(
                         AgentResult(
                             name=worker.name,
@@ -114,9 +98,6 @@ class SupervisorTopology(Topology):
             for worker_context in completed_contexts:
                 context.blackboard.merge_from(worker_context.blackboard, message_offset)
         finally:
-            # __exit__ waits for running workers, defeating result(timeout=...).
-            # Running threads cannot be killed; their isolated boards are never
-            # merged after timeout. Providers must enforce their own I/O timeout.
             pool.shutdown(wait=False, cancel_futures=True)
 
         synth_prompt = (
@@ -171,6 +152,5 @@ class SupervisorTopology(Topology):
         if assignments:
             context.tracer.emit("plan", name=supervisor.name, detail=f"{len(assignments)} subtasks")
             return assignments
-        # Fallback — fan out the whole task to every worker.
         context.tracer.emit("plan", name=supervisor.name, detail="fan-out (no structured plan)")
         return [(w, task) for w in workers]

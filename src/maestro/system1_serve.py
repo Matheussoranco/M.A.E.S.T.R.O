@@ -1,16 +1,3 @@
-"""Jev-compatible HTTP server — expose MAESTRO decision models over POST /v1/systemone.
-
-This server implements the TypeSafe Jev wire protocol, allowing any Jev client
-(typesafe-sdk, @typesafe-ai/sdk, hs-jev, etc.) to point at a local MAESTRO
-instance running a System 1 swarm.
-
-Configuration via environment variables:
-- MAESTRO_SYSTEM1_HOST: bind address (default 127.0.0.1)
-- MAESTRO_SYSTEM1_PORT: bind port (default 8001)
-- MAESTRO_SYSTEM1_SWARM: path to swarm spec (YAML/JSON) with a system1 topology
-- MAESTRO_SYSTEM1_API_KEY: required; accepts Authorization: Bearer <key>
-- MAESTRO_SYSTEM1_LOG_LEVEL: uvicorn log level (default info)
-"""
 
 from __future__ import annotations
 
@@ -29,7 +16,6 @@ from maestro.orchestrator import Orchestrator
 from maestro.swarm.context import RunContext
 from maestro.telemetry.tracer import Tracer
 
-# Request/Response models (match TypeSafe Jev /v1/systemone)
 
 
 class NoulCriteria(BaseModel):
@@ -65,8 +51,8 @@ Question = ChoiceQuestion | ScoreQuestion | NoulQuestion
 
 
 class SystemOneRequest(BaseModel):
-    model: str | None = None  # Ignored — topology determines model
-    state: Any  # string, dict, or list
+    model: str | None = None
+    state: Any
     questions: dict[str, Question]
     max_len: int | None = None
     head_max_len: int | None = None
@@ -149,7 +135,6 @@ async def health():
 
 @app.get("/v1/models")
 async def list_models():
-    """List available models — mirrors Jev's GET /v1/models."""
     if not _orchestrator:
         raise HTTPException(status_code=503, detail="Swarm not loaded")
     agent = _orchestrator.swarm.agents[0]
@@ -166,11 +151,6 @@ def system_one(
     request: SystemOneRequest,
     authorization: str | None = Header(None),
 ):
-    """Jev-compatible decision endpoint.
-
-    Accepts a state and typed questions, returns calibrated probabilities.
-    Sync on purpose: the blocking swarm run must not stall the event loop.
-    """
     if _orchestrator is None:
         raise HTTPException(status_code=503, detail="Swarm not loaded")
 
@@ -224,7 +204,6 @@ def system_one(
     except json.JSONDecodeError as err:
         raise HTTPException(status_code=500, detail="Decision agent returned invalid JSON") from err
 
-    # Build Jev-compatible response
     answers: dict[str, Answer] = {}
     for qid, ans in decision_data.get("answers", {}).items():
         atype = ans.get("type")
@@ -259,7 +238,6 @@ def system_one(
 
 
 def run_server():
-    """Entry point for `maestro system1-serve` command."""
     import uvicorn
 
     if not os.environ.get("MAESTRO_SYSTEM1_API_KEY", "").strip():

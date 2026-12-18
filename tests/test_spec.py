@@ -1,4 +1,3 @@
-"""Spec parsing & validation."""
 
 from __future__ import annotations
 
@@ -68,7 +67,6 @@ def test_from_file_json_roundtrip(tmp_path):
     assert spec.validate() == []
 
 
-# The bundled examples are documentation people copy — keep them working.
 
 
 def _example_paths() -> list[Path]:

@@ -1,4 +1,3 @@
-"""Configuration for MAESTRO — see :mod:`maestro.config.settings`."""
 
 from __future__ import annotations
 

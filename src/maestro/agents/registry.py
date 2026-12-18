@@ -1,9 +1,3 @@
-"""Build concrete agents from declarative spec dicts.
-
-This is the bridge between a swarm *spec* (plain data) and live :class:`Agent`
-objects.  The ``type`` field selects the blueprint; provider references are
-resolved against the swarm's named provider table.
-"""
 
 from __future__ import annotations
 
@@ -81,7 +75,6 @@ def build_agent(
     providers: dict[str, ProviderSpec] | None = None,
     settings=None,
 ) -> Agent:
-    """Instantiate a single agent from its spec dict."""
     settings = settings or default_settings
     providers = providers or {}
     spec = dict(spec)
@@ -108,8 +101,6 @@ def build_agent(
             tools=tools,
             max_tool_iters=spec.get("max_tool_iters", 4),
             use_context=spec.get("use_context", True),
-            # Omitted ⇒ follow the backend's capability (native where supported,
-            # ReAct elsewhere).  Set it to pin one track explicitly.
             native_tools=spec.get("native_tools"),
         )
 

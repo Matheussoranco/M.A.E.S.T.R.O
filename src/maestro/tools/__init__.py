@@ -1,8 +1,3 @@
-"""Tool registry.
-
-``build_tools(["calc", "now"])`` resolves tool names (from a spec) into live
-:class:`Tool` instances.  Unknown names raise so typos surface early.
-"""
 
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-"""Agents — LLM agent, tool loop, and the external CLI/MCP adapters."""
 
 from __future__ import annotations
 
@@ -104,8 +103,6 @@ def test_windows_cmd(monkeypatch):
     from maestro.agents.cli_agent import split_command
     from maestro.config.settings import Settings
 
-    # Integral preservation (POSIX-safe base): extra args must survive,
-    # and a subcommand override must replace — not drop — the rest.
     s = Settings()
     s.olivia_cmd = "python -m olivia ask --verbose"
     assert olivia_agent(subcommand="ask", settings=s).command == [
@@ -123,7 +120,6 @@ def test_windows_cmd(monkeypatch):
         "--verbose",
     ]
 
-    # Windows branch: backslashes in C:\ paths must survive shlex splitting.
     monkeypatch.setattr(_os, "name", "nt")
     parts = split_command(r"C:\venv\Scripts\python.exe -m olivia ask")
     assert parts[0] == r"C:\venv\Scripts\python.exe"

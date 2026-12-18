@@ -1,7 +1,3 @@
-"""Anthropic backend: sampling-parameter gating, refusals, and transport retry.
-
-Every test here runs against a fake transport — no network, no keys.
-"""
 
 from __future__ import annotations
 
@@ -52,7 +48,6 @@ def _capture(monkeypatch, result: HttpResult) -> dict:
 @pytest.mark.parametrize("model", NO_SAMPLING_PARAM_MODELS)
 def test_current_models_reject_sampling_params(model):
     assert not accepts_sampling_params(model)
-    # Dated snapshots and vendor-prefixed ids resolve to the same family.
     assert not accepts_sampling_params(f"{model}-20260401")
     assert not accepts_sampling_params(f"anthropic.{model}")
 
@@ -126,9 +121,8 @@ def test_refusal_stop_reason_becomes_an_error(monkeypatch):
     assert not resp.ok()
     assert "refused" in resp.error and "cyber" in resp.error
     assert resp.text == ""
-    # A refusal still costs input tokens; they must survive onto the response.
     assert resp.usage.input_tokens == 9
-    assert resp.usage.output_tokens == 0  # measured zero, not "unknown"
+    assert resp.usage.output_tokens == 0
 
 
 def test_refusal_with_partial_content_still_errors(monkeypatch):
@@ -182,9 +176,9 @@ def test_retries_529_with_exponential_backoff_then_gives_up(monkeypatch):
     )
     res = post_json("http://x/v1/messages", {"a": 1})
     assert res.status == 529
-    assert res.error  # the last failure is handed back to the caller
-    assert len(calls) == 3  # 1 attempt + DEFAULT_MAX_RETRIES
-    assert slept == [0.5, 1.0]  # doubling, no retry-after header present
+    assert res.error
+    assert len(calls) == 3
+    assert slept == [0.5, 1.0]
 
 
 def test_non_retryable_status_returns_immediately(monkeypatch):
@@ -208,7 +202,6 @@ def test_retry_after_parsing():
     assert HttpResult(headers={"Retry-After": "  2.5 "}).retry_after() == 2.5
     assert HttpResult(headers={"Retry-After": "not-a-date"}).retry_after() is None
     assert HttpResult().retry_after() is None
-    # HTTP-date form resolves to a non-negative number of seconds.
     http_date = HttpResult(headers={"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"})
     assert http_date.retry_after() == 0.0
 

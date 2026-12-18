@@ -1,4 +1,3 @@
-"""Orchestrator — instantiate and conduct swarms from declarative specs."""
 
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-"""Orchestrator — build from spec, run end-to-end, introspect."""
 
 from __future__ import annotations
 
@@ -36,14 +35,6 @@ def test_invalid_spec_raises():
 
 
 def test_isaac_olivia_mixed_spec_builds():
-    # Even without the sibling binaries installed, the swarm must *build*; the
-    # external agents simply report unavailable until their CLIs are present.
-    # The command is pinned to a guaranteed-nonexistent binary rather than the
-    # default "isaac agent" / "olivia ask": on a machine that happens to have
-    # the real I.S.A.A.C./O.L.I.V.I.A. console scripts on PATH (e.g. a dev box
-    # with both sibling projects installed), the supervisor's fan-out would
-    # otherwise shell out to the *real* agents and turn this offline unit test
-    # into a slow, non-deterministic integration test.
     spec = {
         "name": "mix",
         "topology": "supervisor",
@@ -58,6 +49,5 @@ def test_isaac_olivia_mixed_spec_builds():
     orch = Orchestrator.from_dict(spec)
     avail = orch.availability()
     assert "isaac" in avail and "olivia" in avail
-    # The swarm still runs; the echo lead drives it regardless of sibling presence.
     res = orch.run("coordinate the experts")
-    assert res.per_agent  # produced structure
+    assert res.per_agent

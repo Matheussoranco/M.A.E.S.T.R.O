@@ -1,10 +1,3 @@
-"""Wrap any external command-line agent as a swarm member.
-
-This is the most universal adapter: if a program takes a task and prints an
-answer, it can join a MAESTRO swarm.  It is exactly how the sibling projects
-**I.S.A.A.C.** (``isaac agent "<task>"``) and **O.L.I.V.I.A.**
-(``olivia ask "<question>"``) are enlisted.
-"""
 
 from __future__ import annotations
 
@@ -16,11 +9,8 @@ import subprocess
 from maestro.agents.base import Agent, AgentResult
 from maestro.swarm.context import RunContext
 
-# Limite de payload para argv/stdin: evita estouro de linha de comando e
-# vazamento acidental de dumps gigantes. Configurável via MAESTRO_CLI_MAX_PAYLOAD.
 MAX_PAYLOAD_CHARS = int(os.environ.get("MAESTRO_CLI_MAX_PAYLOAD", "8000"))
 
-# Chaves nunca herdadas do ambiente do pai para o subprocesso (secrets).
 _SECRET_HINTS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL")
 
 
@@ -41,20 +31,12 @@ def _filtered_env(extra: dict[str, str] | None) -> dict[str, str]:
     for k, v in (extra or {}).items():
         upper = k.upper()
         if any(h in upper for h in _SECRET_HINTS):
-            continue  # secret explícito não é herdado/injetado por padrão
+            continue
         base[k] = v
     return base
 
 
 def split_command(command: str) -> list[str]:
-    """Split a command string without corrupting Windows paths.
-
-    ``shlex.split`` defaults to ``posix=True``, which treats backslashes as
-    escapes and mangles paths like ``C:\\venv\\...``.  On Windows (``os.name ==
-    'nt'``) use ``posix=False`` so backslashes survive, stripping the single
-    layer of quotes that non-POSIX mode preserves.  Either mode falls back to
-    the other (then to a plain split) on unbalanced quotes.
-    """
     if os.name == "nt":
         try:
             parts = shlex.split(command, posix=False)
@@ -80,7 +62,6 @@ def split_command(command: str) -> list[str]:
 
 
 class CLIAgent(Agent):
-    """Run an external command, passing the task as an argument or on stdin."""
 
     kind = "cli"
 
@@ -90,7 +71,7 @@ class CLIAgent(Agent):
         command: list[str] | str,
         role: str = "",
         description: str = "",
-        input_mode: str = "arg",  # "arg" (append) | "stdin" | "template"
+        input_mode: str = "arg",
         template: str = "{task}",
         cwd: str | None = None,
         env: dict[str, str] | None = None,
@@ -118,7 +99,6 @@ class CLIAgent(Agent):
             digest = context.context_digest()
             if digest:
                 task = f"{digest}\n\nTask: {task}"
-        # Limite rígido: trunca com marcador em vez de vazar argv gigante.
         if len(task) > MAX_PAYLOAD_CHARS:
             task = task[:MAX_PAYLOAD_CHARS] + "\n…[truncated]"
         return task
@@ -137,7 +117,6 @@ class CLIAgent(Agent):
                 ),
             )
         payload = self._payload(task, context)
-        # Timeout configurável: self.timeout ou MAESTRO_CLI_TIMEOUT (segundos).
         try:
             timeout = float(os.environ.get("MAESTRO_CLI_TIMEOUT", str(self.timeout)))
         except ValueError:
@@ -148,9 +127,7 @@ class CLIAgent(Agent):
             stdin_data = payload
         elif self.input_mode == "template":
             argv = [a.replace("{task}", payload) for a in argv]
-        else:  # "arg"
-            # argv leak: nunca passe payload gigante como argumento cru sem limite
-            # (já truncado em _payload) nem secrets via env global.
+        else:
             argv.append(payload)
 
         run_env = _filtered_env(self.env)

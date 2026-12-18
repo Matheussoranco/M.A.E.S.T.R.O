@@ -1,9 +1,3 @@
-"""Sequential (pipeline) topology.
-
-Agents run one after another.  Each sees the accumulated blackboard, so agent N
-builds on the output of agents 1…N-1.  The last agent's output is the final
-answer.  Ideal for draft → critique → polish style pipelines.
-"""
 
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-"""Entry point for ``python -m maestro`` and the ``maestro`` console script."""
 
 from __future__ import annotations
 

@@ -1,13 +1,3 @@
-"""Expose MAESTRO itself over MCP (stdio, JSON-RPC 2.0, newline-delimited).
-
-This lets Claude Code / Claude Desktop — or a *parent* MAESTRO swarm — instantiate
-and run agent swarms as tool calls, keeping MAESTRO consistent with the rest of
-the ecosystem (I.S.A.A.C. and O.L.I.V.I.A. both ship ``mcp-serve``).
-
-Register with an ``.mcp.json`` entry::
-
-    {"mcpServers": {"maestro": {"command": "maestro", "args": ["mcp-serve"]}}}
-"""
 
 from __future__ import annotations
 
@@ -98,20 +88,12 @@ def _call_tool(name: str, args: dict, settings: Settings | None = None) -> dict:
 
 
 def _safe_spec_path(raw_path: str) -> str:
-    """Resolve a spec path within the MCP server's configured trust roots.
-
-    Default trust root is `./specs` (not the whole cwd): o servidor só lê
-    specs dentro de `./specs` salvo override explícito via
-    `MAESTRO_MCP_SPEC_ROOTS` (lista separada por os.pathsep). Documentado
-    para evitar exfiltração de arquivos arbitrários via `spec_path`.
-    """
     if not isinstance(raw_path, str) or not raw_path.strip():
         raise ValueError("spec_path must be a non-empty string")
     path = Path(raw_path).expanduser().resolve()
     roots_raw = os.environ.get("MAESTRO_MCP_SPEC_ROOTS", "")
     roots = [Path(root).expanduser().resolve() for root in roots_raw.split(os.pathsep) if root]
     if not roots:
-        # Restrito a ./specs documentado — não mais o cwd amplo.
         roots = [(Path.cwd() / "specs").resolve()]
     if not path.is_file():
         raise ValueError(f"spec file not found: {path}")
@@ -136,7 +118,7 @@ def _handle(msg: dict, settings: Settings | None = None) -> dict | None:
             },
         }
     if method == "notifications/initialized":
-        return None  # notification — no response
+        return None
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": mid, "result": {"tools": TOOLS}}
     if method == "tools/call":
@@ -155,7 +137,6 @@ def _handle(msg: dict, settings: Settings | None = None) -> dict | None:
 
 
 def serve(stdin=None, stdout=None, *, settings: Settings | None = None) -> None:
-    """Blocking stdio serve loop.  Reads newline-delimited JSON-RPC from stdin."""
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
     for line in stdin:

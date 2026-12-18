@@ -1,4 +1,3 @@
-"""Provider layer — availability logic, determinism, factory & fallback."""
 
 from __future__ import annotations
 
@@ -71,7 +70,6 @@ def test_cloud_providers_unavailable_without_keys():
     s = Settings(anthropic_api_key="", openai_api_key="")
     assert not get_client(ProviderSpec(provider="anthropic"), s).available
     assert not get_client(ProviderSpec(provider="openai"), s).available
-    # Local / compat endpoints don't require a key.
     assert get_client(ProviderSpec(provider="ollama"), s).available
     assert get_client(ProviderSpec(provider="llamacpp"), s).available
     assert get_client(ProviderSpec(provider="openai_compat"), s).available
@@ -109,15 +107,12 @@ def test_resolve_falls_back_after_a_configured_backend_fails(monkeypatch):
 
 
 def test_available_check_makes_no_network_call():
-    # Point at an unroutable host; .available must still return instantly.
     c = OllamaClient(base_url="http://10.255.255.1:1")
-    assert c.available is True  # availability is config-only, never a round-trip
+    assert c.available is True
 
 
 @pytest.mark.parametrize("spelling", ["null", "Null", "NULL", "nUlL"])
 def test_resolve_never_upgrades_null_regardless_of_case(spelling):
-    # "null" must always stay unavailable to force symbolic fallback — that
-    # contract should not depend on how the spec capitalizes the provider name.
     s = Settings(allow_stub_fallback=True)
     client = resolve_client(ProviderSpec(provider=spelling), s)
     assert isinstance(client, NullClient)

@@ -1,4 +1,3 @@
-"""Swarm agents — native LLM agents plus external CLI/MCP/sibling adapters."""
 
 from __future__ import annotations
 

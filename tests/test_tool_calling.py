@@ -1,8 +1,3 @@
-"""Tool calling — one declaration, both tracks.
-
-Covers the per-provider schema adaptation, the native function-calling loop, and
-the ReAct fallback that keeps tools working on backends without native support.
-"""
 
 from __future__ import annotations
 
@@ -84,7 +79,6 @@ def test_react_catalogue_lists_every_tool():
 
 
 def test_every_adapter_sees_the_same_single_declaration():
-    # The point of the layer: adding a tool once reaches all three dialects.
     tools = [CALC, RichTool()]
     names = {"calc", "convert"}
     assert {t["name"] for t in to_anthropic(tools)} == names
@@ -93,19 +87,18 @@ def test_every_adapter_sees_the_same_single_declaration():
 
 
 def test_parse_arguments_handles_every_dialect():
-    assert parse_arguments({"input": "x"}) == {"input": "x"}  # Anthropic/Ollama
-    assert parse_arguments('{"input": "x"}') == {"input": "x"}  # OpenAI JSON string
+    assert parse_arguments({"input": "x"}) == {"input": "x"}
+    assert parse_arguments('{"input": "x"}') == {"input": "x"}
     assert parse_arguments("") == {}
     assert parse_arguments(None) == {}
-    # Unparseable arguments preserve the model's intent instead of raising.
     assert parse_arguments("not json") == {"input": "not json"}
     assert parse_arguments("[1, 2]") == {"input": [1, 2]}
 
 
 def test_call_collapses_arguments_for_a_single_string_tool():
     assert CALC.call({"input": "2*(3+4)"}) == "14"
-    assert CALC.call({"expression": "2*(3+4)"}) == "14"  # lone value, any key
-    assert CALC.call({}) != ""  # no crash on empty arguments
+    assert CALC.call({"expression": "2*(3+4)"}) == "14"
+    assert CALC.call({}) != ""
 
 
 def test_call_can_be_overridden_for_real_structured_arguments():
@@ -171,7 +164,6 @@ def test_anthropic_translates_tool_results_into_one_user_turn():
         "name": "calc",
         "input": {"input": "6*7"},
     }
-    # Both results must ride in a *single* user turn.
     assert len(out[2]["content"]) == 2
     assert out[2]["content"][0]["type"] == "tool_result"
     assert out[2]["content"][0]["tool_use_id"] == "toolu_1"
@@ -204,7 +196,7 @@ def test_openai_sends_tools_and_parses_tool_calls(monkeypatch):
     resp = openai_provider.OpenAICompatClient(api_key="k").complete([], tools=[CALC])
 
     assert seen["payload"]["tools"] == to_openai([CALC])
-    assert resp.tool_calls[0].arguments == {"input": "6*7"}  # JSON string decoded
+    assert resp.tool_calls[0].arguments == {"input": "6*7"}
     assert resp.tool_calls[0].id == "call_1"
 
 
@@ -241,7 +233,6 @@ def test_ollama_sends_tools_and_parses_tool_calls(monkeypatch):
 
     assert seen["payload"]["tools"] == to_ollama([CALC])
     assert resp.tool_calls[0].name == "calc"
-    # Ollama sends no correlation id, so one is synthesized to pair the result.
     assert resp.tool_calls[0].id == "ollama-0"
 
 
@@ -323,7 +314,6 @@ def test_native_track_runs_the_tool_and_feeds_the_result_back():
     assert agent.uses_native_tools()
     assert res.ok() and "14" in res.output
     assert res.meta["tool_protocol"] == "native"
-    # The tool schemas were advertised, and the result came back as a tool turn.
     assert client.seen_tools == [CALC]
     second_turn = client.histories[1]
     assert second_turn[-2]["role"] == "assistant"
@@ -351,14 +341,13 @@ def test_react_track_still_works_on_a_backend_without_native_tools():
 
     assert res.ok() and "14" in res.output
     assert res.meta["tool_protocol"] == "react"
-    # The text protocol has to be taught in the system prompt.
     assert "ACTION:" in client.systems[0] and "- calc:" in client.systems[0]
 
 
 def test_native_track_omits_the_react_instructions_from_the_system_prompt():
     client = NativeToolClient()
     LLMAgent("a", client, tools=[CALC], system_prompt="Be terse.").run("x")
-    assert client.turns  # sanity
+    assert client.turns
     agent = LLMAgent("a", NativeToolClient(), tools=[CALC], system_prompt="Be terse.")
     assert "ACTION:" not in agent._system(native=True)
     assert "ACTION:" in agent._system(native=False)
@@ -369,7 +358,7 @@ def test_native_tools_can_be_forced_off_on_a_capable_backend():
     agent = LLMAgent("a", client, tools=[CALC], native_tools=False)
     assert agent.uses_native_tools() is False
     agent.run("x")
-    assert client.seen_tools is None  # never advertised
+    assert client.seen_tools is None
 
 
 def test_unknown_tool_is_reported_back_to_the_model_not_raised():
@@ -424,6 +413,5 @@ def test_agent_without_tools_makes_exactly_one_call():
 
 
 def test_echo_backend_keeps_the_react_track():
-    # The offline default has no native tool support, so tools still work there.
     agent = LLMAgent("a", EchoClient(), tools=[CALC])
     assert agent.uses_native_tools() is False

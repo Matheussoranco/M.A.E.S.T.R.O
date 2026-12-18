@@ -1,9 +1,3 @@
-"""Debate topology — multi-agent debate with an optional judge.
-
-Debaters each answer, then revise across one or more rounds while seeing the
-others' arguments, and an optional judge delivers the verdict.  Improves
-factuality and reasoning through cross-examination.
-"""
 
 from __future__ import annotations
 

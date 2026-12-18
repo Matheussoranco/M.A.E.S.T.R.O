@@ -1,24 +1,3 @@
-"""MAESTRO command-line interface (standard-library ``argparse`` only).
-
-maestro demo                       run the offline demo swarm
-maestro run <spec> "<task>"        instantiate a swarm from a spec and run it
-maestro validate <spec>            check a spec without running it
-maestro describe <spec>            show the swarm & agent availability
-maestro providers                  list providers and which are configured
-maestro topologies                 list available topologies
-maestro agents                     list agent types and built-in tools
-maestro tools [name] [arg]         list built-in tools, or run one
-maestro prices                     show the token price table used for costs
-maestro config [key]               show effective settings (redacted)
-maestro examples                   list the bundled example swarm specs
-maestro init [out.yaml]            scaffold a new swarm spec
-maestro mcp-serve                  expose MAESTRO itself over MCP (stdio)
-maestro system1-serve              expose a System 1 decision swarm over Jev-compatible HTTP API
-maestro version
-
-``run`` and ``demo`` also take ``--stream`` (print tokens as they arrive) and
-``--usage`` (print the token/cost report for the run).
-"""
 
 from __future__ import annotations
 
@@ -39,16 +18,6 @@ STUB_BANNER = (
 
 
 def _cli_settings(args):
-    """Effective settings for CLI runs.
-
-    The library default is ``allow_stub_fallback=False`` outside demo/test
-    (``MAESTRO_ALLOW_STUB`` opts in, pytest/demo opt out via
-    ``_default_stub_fallback``); the CLI is equally strict: silent stub use
-    requires explicit opt-in via ``--allow-stub`` or ``MAESTRO_ALLOW_STUB``
-    in the environment.  Otherwise fallback is disabled for this invocation.
-    When fallback stays enabled a STUB banner (stderr, so ``--json`` stdout stays clean) plus
-    ``logger.warning`` are emitted.
-    """
     from maestro.config.settings import Settings
 
     s = Settings()
@@ -65,7 +34,6 @@ def _cli_settings(args):
 
 
 def _print(*args) -> None:
-    # Force UTF-8-safe printing on Windows terminals.
     text = " ".join(str(a) for a in args)
     try:
         print(text)
@@ -93,8 +61,6 @@ def _emit_result(result, as_json: bool, usage: bool = False) -> None:
                 }
                 for r in result.per_agent
             ],
-            # Always included: consumers of the JSON should not have to ask for
-            # the bill, and its "unknown" fields are meaningful either way.
             "usage": result.usage.as_dict(),
             "trace": result.tracer.to_list() if result.tracer else [],
         }
@@ -130,7 +96,6 @@ def _run_swarm(orch, task: str, args):
     stream = getattr(args, "stream", False)
     if not stream:
         return orch.run(task, trace=not getattr(args, "no_trace", False))
-    # stdout must remain valid JSON when --json and --stream are combined.
     output = sys.stderr if getattr(args, "json", False) else sys.stdout
     print("=== STREAM ===", file=output)
     result = orch.run(
@@ -329,7 +294,6 @@ def cmd_tools(args) -> int:
 def cmd_examples(_args) -> int:
     from pathlib import Path
 
-    # Examples ship in the repo, not the wheel; look next to the package root.
     root = Path(__file__).resolve().parents[2]
     examples = root / "examples"
     if not examples.is_dir():
@@ -349,7 +313,7 @@ def cmd_examples(_args) -> int:
 
             spec = SwarmSpec.from_file(str(path))
             summary = f"{spec.topology}, {len(spec.agents)} agents — {spec.description}"
-        except Exception as exc:  # a broken example should not hide the others
+        except Exception as exc:
             summary = f"(could not parse: {exc})"
         _print(f"  {path.name:28s} {summary}")
     _print(f'\nRun one with:  maestro run {specs[0]} "your task"')
@@ -407,8 +371,6 @@ def cmd_init(args) -> int:
     description = f"A {args.topology} swarm of {len(roles)} agents."
 
     if out.suffix.lower() == ".json":
-        # A .json target must contain valid JSON — the YAML template below is
-        # not parseable JSON, so build the equivalent structure directly.
         import json
 
         spec: dict = {
@@ -429,12 +391,10 @@ def cmd_init(args) -> int:
                 for role in roles
             ],
         }
-        # The supervisor topology needs to know which agent leads; default to the first.
         if args.topology == "supervisor":
             spec["topology_params"] = {"supervisor": roles[0]}
         text = json.dumps(spec, indent=2, ensure_ascii=False) + "\n"
     else:
-        # The supervisor topology needs to know which agent leads; default to the first.
         topology_params = ""
         if args.topology == "supervisor":
             topology_params = f"topology_params:\n  supervisor: {roles[0]}\n"
@@ -463,7 +423,6 @@ def cmd_init(args) -> int:
     out.write_text(text, encoding="utf-8")
     _print(f"Wrote {out} — {args.topology} swarm with {len(roles)} agents.")
 
-    # Validate what we just generated so a bad template fails here, not later.
     from maestro.orchestrator.spec import SwarmSpec
 
     try:

@@ -1,11 +1,3 @@
-"""Provider registry & factory.
-
-``get_client`` builds a concrete :class:`~maestro.providers.base.LLMClient` from a
-provider name plus overrides.  ``resolve_client`` adds the graceful-degradation
-policy: if the requested backend is not available and stub fallback is enabled,
-you get a deterministic :class:`EchoClient` (with the same persona) instead of a
-hard failure — so a swarm always *runs*, even with no keys.
-"""
 
 from __future__ import annotations
 
@@ -29,13 +21,11 @@ from maestro.providers.openai_provider import OpenAICompatClient
 
 logger = logging.getLogger("maestro.providers")
 
-#: Canonical provider identifiers users may name in a spec.
 PROVIDERS = ("anthropic", "openai", "openai_compat", "ollama", "llamacpp", "echo", "null")
 
 
 @dataclass
 class ProviderSpec:
-    """A named, reusable backend configuration referenced by agents."""
 
     provider: str = "echo"
     model: str = ""
@@ -53,7 +43,6 @@ def _normalize_provider(raw: object) -> str:
 
 
 def get_client(spec: ProviderSpec, settings=None) -> LLMClient:
-    """Instantiate the exact backend named by *spec* (no fallback applied)."""
     s = settings or default_settings
     provider = _normalize_provider(spec.provider)
     timeout = spec.timeout if spec.timeout is not None else s.request_timeout
@@ -81,7 +70,6 @@ def get_client(spec: ProviderSpec, settings=None) -> LLMClient:
             options=spec.options,
         )
     if provider == "openai_compat":
-        # Generic OpenAI-dialect gateway; key optional (local servers accept none).
         return OpenAICompatClient(
             model=spec.model,
             api_key=spec.api_key or s.openai_api_key,
@@ -112,12 +100,7 @@ def get_client(spec: ProviderSpec, settings=None) -> LLMClient:
 
 
 def resolve_client(spec: ProviderSpec, settings=None) -> LLMClient:
-    """Build the client, degrading to ``echo`` when unavailable (if permitted)."""
     s = settings or default_settings
-    # Normalized the same way get_client() does, so "Null"/"NULL"/"null" are
-    # recognized alike — otherwise a differently-cased "null" (which must stay
-    # unavailable to force symbolic fallback) would be silently upgraded to a
-    # working EchoClient here.
     provider = _normalize_provider(spec.provider)
     client = get_client(spec, s)
     if client.available:

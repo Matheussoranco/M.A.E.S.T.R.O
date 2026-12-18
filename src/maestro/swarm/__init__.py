@@ -1,10 +1,3 @@
-"""Swarm runtime primitives: messages, blackboard, run-context, the Swarm.
-
-``Swarm`` is exposed lazily: it depends on the agent + topology layers, which in
-turn import the light primitives below, so importing it eagerly here would form a
-cycle.  The primitives (Message/Blackboard/RunContext) have no such dependency
-and are imported directly.
-"""
 
 from __future__ import annotations
 

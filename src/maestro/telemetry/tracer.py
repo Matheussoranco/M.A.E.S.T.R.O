@@ -1,9 +1,3 @@
-"""A minimal, allocation-light event tracer.
-
-Every topology records structured events here so a run can be replayed, printed,
-or serialized.  The tracer is deliberately passive: it only stores what it is
-told and never touches the network or disk unless asked to dump.
-"""
 
 from __future__ import annotations
 
@@ -22,7 +16,6 @@ class Event:
 
 
 class Tracer:
-    """Collects :class:`Event` records for one swarm run."""
 
     def __init__(self, enabled: bool = True) -> None:
         self.enabled = enabled
@@ -37,7 +30,6 @@ class Tracer:
         return time.time() - self._t0
 
     def render(self) -> str:
-        """A compact, human-readable timeline."""
         lines = []
         for ev in self.events:
             rel = ev.t - self._t0

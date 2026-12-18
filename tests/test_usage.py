@@ -1,8 +1,3 @@
-"""Token & cost accounting.
-
-The load-bearing property throughout: **unknown is not zero**.  A backend that
-reports nothing must never be presented as having consumed nothing.
-"""
 
 from __future__ import annotations
 
@@ -93,7 +88,6 @@ def test_unpriced_model_has_unknown_cost_not_free():
 
 def test_price_lookup_is_a_substring_match():
     assert price_for("claude-opus-5") == (5.0, 25.0)
-    # Dated snapshots and vendor-prefixed ids resolve to the same entry.
     assert price_for("claude-opus-5-20260401") == (5.0, 25.0)
     assert price_for("anthropic.claude-sonnet-5") == (3.0, 15.0)
     assert price_for("CLAUDE-HAIKU-4-5") == (1.0, 5.0)
@@ -108,17 +102,17 @@ def test_cost_arithmetic_is_per_million_tokens():
     usage = Usage(
         provider="anthropic", model="claude-opus-5", input_tokens=1_000_000, output_tokens=1_000_000
     )
-    assert usage.cost() == pytest.approx(30.0)  # $5 in + $25 out
+    assert usage.cost() == pytest.approx(30.0)
 
 
 def test_register_price_teaches_a_new_model():
     register_price("test-local-model", 0.0, 0.0)
     try:
         usage = Usage(provider="x", model="test-local-model", input_tokens=5_000)
-        assert usage.cost() == 0.0  # priced at zero — different from "unknown"
+        assert usage.cost() == 0.0
         assert "test-local-model" in known_prices()
     finally:
-        known_prices()  # copy; the module table keeps the entry, which is fine
+        known_prices()
 
 
 def test_per_call_prices_override_the_table():
@@ -166,8 +160,8 @@ def test_rollup_counts_unmeasured_calls_separately():
 
     assert totals.calls == 2
     assert totals.unmeasured_calls == 1
-    assert totals.tokens_complete is False  # the total is a floor, not a measurement
-    assert totals.input_tokens == 10  # the silent call adds nothing, not zero
+    assert totals.tokens_complete is False
+    assert totals.input_tokens == 10
 
 
 def test_rollup_cost_is_partial_when_some_models_are_unpriced():
@@ -187,7 +181,7 @@ def test_rollup_cost_is_partial_when_some_models_are_unpriced():
 
     assert totals.cost == pytest.approx(5.0)
     assert totals.unpriced_calls == 1
-    assert totals.cost_complete is False  # $5.00 is not the whole bill
+    assert totals.cost_complete is False
     assert "partial" in totals.render()
 
 
@@ -232,7 +226,7 @@ def test_swarm_result_surfaces_totals_from_a_real_run():
     assert res.usage.input_tokens == 150 and res.usage.output_tokens == 30
     assert set(res.usage.per_agent) == {"lead", "worker"}
     assert res.usage.per_provider["metered"].calls == 2
-    assert res.usage.cost_complete  # claude-opus-5 is priced
+    assert res.usage.cost_complete
 
 
 def test_discarded_calls_are_still_billed_and_still_counted():
@@ -242,8 +236,6 @@ def test_discarded_calls_are_still_billed_and_still_counted():
     ]
     res = Swarm("s", agents, build_topology("supervisor", supervisor="lead")).run("solve X")
 
-    # per_agent holds 2 results (synthesis + worker), but 3 calls were made:
-    # the lead planned, the worker ran, the lead synthesized.
     assert len(res.per_agent) == 2
     assert res.usage.calls == 3
     assert res.usage.per_agent["lead"].calls == 2
@@ -272,8 +264,8 @@ def test_mixed_measured_and_silent_backends_report_honestly():
     assert totals.unmeasured_calls == 1
     assert totals.tokens_complete is False
     assert totals.per_agent["silent"].unmeasured_calls == 1
-    assert totals.per_agent["silent"].input_tokens == 0  # nothing added…
-    assert totals.per_agent["silent"].tokens_complete is False  # …but not measured
+    assert totals.per_agent["silent"].input_tokens == 0
+    assert totals.per_agent["silent"].tokens_complete is False
 
 
 def test_non_llm_agent_contributes_no_usage():
@@ -300,14 +292,12 @@ def test_usage_totals_accepts_a_price_override():
     agents = [LLMAgent("a", MeteredClient(model="local-thing", input_tokens=1_000_000))]
     res = Swarm("s", agents, build_topology("sequential")).run("task")
 
-    assert res.usage.cost is None  # unpriced by default
+    assert res.usage.cost is None
     priced = res.usage_totals(prices={"local-thing": (2.0, 4.0)})
     assert priced.cost == pytest.approx(2.0)
 
 
 def test_offline_echo_run_reports_tokens_but_unknown_cost():
-    # The default offline backend counts words; nobody sells "echo-1", so the
-    # honest cost is unknown rather than $0.00.
     agents = [LLMAgent("a", EchoClient(persona="a"))]
     res = Swarm("s", agents, build_topology("sequential")).run("task")
 

@@ -1,26 +1,3 @@
-"""Declarative swarm specification — parsing & validation.
-
-A *spec* is plain data (a dict, or a YAML/JSON file) describing a swarm: its
-topology, a table of named providers, and a list of agents.  Keeping it data
-(not code) is what makes MAESTRO an *instantiator*: the same runtime spins up any
-swarm you can describe.
-
-Example (YAML)::
-
-    name: research-swarm
-    topology: supervisor
-    topology_params: {supervisor: lead}
-    providers:
-      claude: {provider: anthropic, model: claude-sonnet-5}
-      local:  {provider: ollama,    model: llama3.1}
-    agents:
-      - {name: lead,   type: llm, provider: claude, role: supervisor}
-      - {name: coder,  type: llm, provider: local,  role: engineer}
-      - {name: isaac,  type: isaac}
-      - {name: olivia, type: olivia}
-    prices:                       # optional; $ per million tokens
-      llama3.1: {input: 0, output: 0}
-"""
 
 from __future__ import annotations
 
@@ -36,7 +13,6 @@ from maestro.topologies import TOPOLOGIES
 
 _TOOL_NAMES = frozenset(builtin_tools())
 
-# Keys that reference an agent by name inside topology_params.
 _AGENT_REF_PARAMS = ("supervisor", "aggregator", "judge", "router")
 
 
@@ -48,13 +24,7 @@ class SwarmSpec:
     topology_params: dict = field(default_factory=dict)
     providers: dict[str, ProviderSpec] = field(default_factory=dict)
     agents: list[dict] = field(default_factory=list)
-    #: ``{model_substring: (input_per_mtok, output_per_mtok)}`` in US dollars.
-    #: Lets a spec price models MAESTRO does not know — local models included,
-    #: where the honest number is usually ``0``.
     prices: dict[str, tuple[float, float]] = field(default_factory=dict)
-    #: Unknown provider fields seen at load time (strict mode).  ``from_dict``
-    #: still builds the spec (unknown keys ignored for the live object) but
-    #: records them here so :meth:`validate` can report typos like ``modell``.
     provider_unknown_keys: dict[str, list[str]] = field(
         default_factory=dict, repr=False, compare=False
     )
@@ -86,8 +56,6 @@ class SwarmSpec:
             else:
                 raise ValueError(f"provider {key!r} must be a string or mapping")
         _raw_topology = data.get("topology", "sequential")
-        # isinstance FIRST, .lower() second — calling .lower() on a non-str
-        # (e.g. null/int from a hand-edited YAML) must not raise AttributeError.
         _topology = _raw_topology.lower() if isinstance(_raw_topology, str) else "sequential"
         return cls(
             name=data.get("name", "swarm"),
@@ -110,7 +78,6 @@ class SwarmSpec:
         elif ext == ".json":
             data = json.loads(text)
         else:
-            # Try JSON first, then YAML, so extension-less specs still work.
             try:
                 data = json.loads(text)
             except json.JSONDecodeError:
@@ -118,7 +85,6 @@ class SwarmSpec:
         return cls.from_dict(data)
 
     def validate(self) -> list[str]:
-        """Return a list of human-readable problems (empty ⇒ valid)."""
         problems: list[str] = []
         if not self.name:
             problems.append("spec is missing a 'name'")
@@ -202,18 +168,12 @@ class SwarmSpec:
             if not isinstance(provider.options, dict):
                 problems.append(f"provider {key!r} field 'options' must be a mapping")
 
-        # Strict mode: unknown provider keys are typos (e.g. 'modell'), not
-        # silently ignored.  They were recorded at load time in
-        # ``provider_unknown_keys`` so validation can surface them.
         for key, unknown in (self.provider_unknown_keys or {}).items():
             problems.append(
                 f"provider {key!r} has unknown field(s): {', '.join(unknown)} "
                 f"(allowed: {', '.join(sorted(ProviderSpec.__dataclass_fields__))})"
             )
 
-        # Prices schema: {model: (input, output)} with finite, non-negative
-        # dollars-per-MTok.  _parse_prices enforces this at load (raising),
-        # but specs built programmatically must still be caught here.
         for model, pair in (self.prices or {}).items():
             if (
                 not isinstance(pair, (list, tuple))

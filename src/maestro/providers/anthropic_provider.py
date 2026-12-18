@@ -1,9 +1,3 @@
-"""Anthropic Messages API backend (stdlib transport).
-
-Implements all three halves of the provider contract natively: ``complete()``,
-server-sent-event streaming, and native tool use (``tool_use`` blocks in,
-``tool_result`` blocks back).
-"""
 
 from __future__ import annotations
 
@@ -20,21 +14,10 @@ from maestro.tools.schema import ToolCall, to_anthropic
 DEFAULT_MODEL = "claude-sonnet-5"
 API_VERSION = "2023-06-01"
 
-# Same logger family as the provider registry, so one handler covers both.
 logger = logging.getLogger("maestro.providers")
 
-#: The three sampling knobs the Messages API used to accept.
 SAMPLING_PARAMS = ("temperature", "top_p", "top_k")
 
-#: Model families that reject every entry of :data:`SAMPLING_PARAMS` with an
-#: HTTP 400.  Sampling parameters were removed with the Claude Opus 4.7
-#: generation; models from that generation onward steer through the prompt
-#: instead.  Everything older — Sonnet 4.6, Opus 4.6, Haiku 4.5, and earlier —
-#: still accepts them.  Matching is a substring test, so dated snapshots
-#: ("claude-opus-4-8-20260401") and vendor-prefixed ids ("anthropic.claude-
-#: sonnet-5", as used on Bedrock) are covered too.
-#:
-#: Add a line here when a new model family ships.
 NO_SAMPLING_PARAM_MODELS = (
     "claude-opus-4-7",
     "claude-opus-4-8",
@@ -45,12 +28,10 @@ NO_SAMPLING_PARAM_MODELS = (
     "claude-mythos-preview",
 )
 
-#: Models already warned about, so a long-running swarm logs once, not per call.
 _WARNED_SAMPLING_MODELS: set[str] = set()
 
 
 def accepts_sampling_params(model: str) -> bool:
-    """True when *model* accepts ``temperature`` / ``top_p`` / ``top_k``."""
     name = (model or "").strip().lower()
     return not any(family in name for family in NO_SAMPLING_PARAM_MODELS)
 
@@ -69,14 +50,6 @@ def _warn_sampling_dropped(model: str, dropped: str) -> None:
 
 
 def to_messages(messages: list[dict]) -> list[dict]:
-    """Translate MAESTRO's neutral history into Anthropic content blocks.
-
-    * an assistant turn carrying :class:`ToolCall` objects becomes a text block
-      (when it had prose) plus one ``tool_use`` block per call;
-    * ``{"role": "tool", …}`` results become ``tool_result`` blocks inside a
-      *user* turn — and **consecutive** results are merged into a single turn,
-      because the API expects every result for one assistant turn together.
-    """
     out: list[dict] = []
     pending_results: list[dict] = []
 
@@ -110,7 +83,6 @@ def to_messages(messages: list[dict]) -> list[dict]:
             out.append({"role": "assistant", "content": blocks})
             continue
         content = msg.get("content", "")
-        # Pre-built block lists (rare, but legal) pass through untouched.
         out.append(
             {"role": role, "content": content if isinstance(content, list) else str(content)}
         )
@@ -119,7 +91,6 @@ def to_messages(messages: list[dict]) -> list[dict]:
 
 
 class AnthropicClient(LLMClient):
-    """Talks to ``/v1/messages``.  Available iff an API key is present."""
 
     name = "anthropic"
     supports_streaming = True
@@ -154,9 +125,6 @@ class AnthropicClient(LLMClient):
             payload["system"] = system
         if tools:
             payload["tools"] = to_anthropic(tools)
-        # `temperature` is the only sampling knob MAESTRO plumbs through; the
-        # other two in SAMPLING_PARAMS are never sent, and would be gated by the
-        # same predicate if they ever were.
         if temperature is not None:
             if accepts_sampling_params(self.model):
                 payload["temperature"] = temperature
@@ -217,9 +185,6 @@ class AnthropicClient(LLMClient):
             output_tokens=usage.get("output_tokens"),
         )
         stop_reason = data.get("stop_reason", "") or ""
-        # A refusal is an HTTP 200 with an empty (or partial) `content` array.
-        # Reported as an error so a swarm surfaces it instead of quietly
-        # contributing nothing.
         if stop_reason == "refusal":
             return LLMResponse(
                 model=model,
@@ -281,8 +246,6 @@ class AnthropicClient(LLMClient):
                 timeout=self.timeout,
             ):
                 if not line.startswith("data:"):
-                    # `event:` lines are redundant — every data payload carries
-                    # its own "type" — and blank lines just separate frames.
                     continue
                 try:
                     event = json.loads(line[5:].strip())
@@ -307,12 +270,6 @@ class AnthropicClient(LLMClient):
 
 
 class _StreamState:
-    """Accumulates Anthropic SSE frames into one :class:`LLMResponse`.
-
-    Text arrives as ``text_delta`` fragments; a tool call arrives as a
-    ``tool_use`` block start followed by ``input_json_delta`` fragments that must
-    be concatenated before they parse as JSON.
-    """
 
     def __init__(self, provider: str, model: str) -> None:
         self.provider = provider
@@ -326,7 +283,6 @@ class _StreamState:
         self.saw_event = False
 
     def feed(self, event: dict) -> str:
-        """Consume one frame; return newly produced visible text (if any)."""
         self.saw_event = True
         kind = event.get("type", "")
         if kind == "message_start":
