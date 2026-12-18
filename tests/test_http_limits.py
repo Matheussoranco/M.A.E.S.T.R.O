@@ -46,6 +46,17 @@ def test_local_model_endpoint_blocked_by_default(monkeypatch):
         _http._validate_endpoint("http://localhost:11434/api/chat")
 
 
+def test_ipv6_zone_id_does_not_break_validation(monkeypatch):
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda *a, **kw: [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("fe80::1%eth0", 0, 0, 2))],
+    )
+    monkeypatch.delenv("MAESTRO_ALLOW_PRIVATE_URLS", raising=False)
+    with pytest.raises(ValueError, match="prohibited"):
+        _http._validate_endpoint("http://[fe80::1]/latest")
+
+
 def test_redirect_never_replays_credentials():
     assert (
         _http._NoRedirect().redirect_request(None, None, 302, "", {}, "https://evil.invalid")

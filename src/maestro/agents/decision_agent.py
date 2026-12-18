@@ -37,6 +37,36 @@ class NoulQuestion:
 Question = ChoiceQuestion | ScoreQuestion | NoulQuestion
 
 
+def question_from_spec(qid: str, spec: Any) -> Question:
+    if isinstance(spec, (ChoiceQuestion, ScoreQuestion, NoulQuestion)):
+        return spec
+    if isinstance(spec, dict):
+        instructions = spec.get("instructions", "")
+        qtype = spec.get("type")
+        if qtype == "choice":
+            return ChoiceQuestion(instructions=instructions, criteria=spec.get("criteria") or {})
+        if qtype == "score":
+            return ScoreQuestion(instructions=instructions, criteria=spec.get("criteria") or [])
+        if qtype == "noul":
+            return NoulQuestion(
+                instructions=instructions,
+                criteria=spec.get("criteria"),
+                labels=spec.get("labels"),
+            )
+    raise ValueError(
+        f"question {qid!r}: expected a choice/score/noul question instance or a dict "
+        f"with a 'type' field, got {spec!r}"
+    )
+
+
+def normalize_questions(raw: dict[str, Any] | None) -> dict[str, Question]:
+    if not raw:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"questions must be a mapping, got {type(raw).__name__}")
+    return {qid: question_from_spec(qid, spec) for qid, spec in raw.items()}
+
+
 @dataclass
 class ChoiceAnswer:
     choice: str
@@ -118,9 +148,10 @@ class DecisionAgent(Agent):
         self.timeout = timeout
 
     def _get_questions(self, context: RunContext | None) -> dict[str, Question]:
+        raw: Any = self.default_questions
         if context and context.scratch.get("questions"):
-            return context.scratch["questions"]
-        return self.default_questions
+            raw = context.scratch["questions"]
+        return normalize_questions(raw)
 
     def _get_state(self, task: str, context: RunContext | None) -> str | dict | list:
         if context and "state" in context.scratch:
@@ -300,8 +331,8 @@ class LayaAgent(DecisionAgent):
                         Usage(
                             provider="laya-local",
                             model=decision_result.model or self.model,
-                            input_tokens=decision_result.usage.get("input_tokens", 0),
-                            output_tokens=decision_result.usage.get("output_tokens", 0),
+                            input_tokens=decision_result.usage.get("input_tokens"),
+                            output_tokens=decision_result.usage.get("output_tokens"),
                         )
                     ],
                 ),
@@ -423,8 +454,8 @@ class LayaONNXAgent(DecisionAgent):
                         Usage(
                             provider="laya-onnx",
                             model=self.model_id,
-                            input_tokens=decision_result.usage.get("input_tokens", 0),
-                            output_tokens=decision_result.usage.get("output_tokens", 0),
+                            input_tokens=decision_result.usage.get("input_tokens"),
+                            output_tokens=decision_result.usage.get("output_tokens"),
                         )
                     ],
                 ),
@@ -541,8 +572,8 @@ class JevAgent(DecisionAgent):
                         Usage(
                             provider="jev-api",
                             model=decision_result.model or self.model,
-                            input_tokens=decision_result.usage.get("input_tokens", 0),
-                            output_tokens=decision_result.usage.get("output_tokens", 0),
+                            input_tokens=decision_result.usage.get("input_tokens"),
+                            output_tokens=decision_result.usage.get("output_tokens"),
                         )
                     ],
                 ),

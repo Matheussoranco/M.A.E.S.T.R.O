@@ -6,6 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from maestro.agents.base import Agent, AgentResult
+from maestro.swarm.blackboard import Blackboard
 from maestro.swarm.context import RunContext
 from maestro.topologies.base import SwarmResult, Topology
 
@@ -104,7 +105,10 @@ class SupervisorTopology(Topology):
             f"As the supervisor, integrate the above worker contributions into a "
             f"single, coherent final answer for the original task:\n{task}"
         )
-        synth = supervisor.run(synth_prompt, context)
+        # The digest is already embedded in the prompt above; an isolated
+        # blackboard keeps context-aware supervisors (LLM/CLI agents that add
+        # their own digest) from injecting the same contributions a second time.
+        synth = supervisor.run(synth_prompt, context.child(blackboard=Blackboard()))
         results.insert(0, synth)
         final = synth.output or "\n\n".join(f"[{r.name}] {r.output}" for r in results if r.ok())
         return SwarmResult(

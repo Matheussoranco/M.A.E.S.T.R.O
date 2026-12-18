@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from maestro.agents.llm_agent import LLMAgent
-from maestro.providers.base import EchoClient
+from maestro.providers.base import EchoClient, LLMClient, LLMResponse
 from maestro.swarm.swarm import Swarm
 from maestro.topologies import build_topology
 
@@ -51,6 +51,35 @@ def test_supervisor_fans_out_and_synthesizes_offline():
     assert res.ok()
     names = [r.name for r in res.per_agent]
     assert "lead" in names and "w1" in names and "w2" in names
+
+
+def test_supervisor_synthesis_digest_injected_once():
+    class RecordingClient(LLMClient):
+        name = "recording"
+        model = "rec-1"
+
+        def __init__(self):
+            self.seen = []
+
+        @property
+        def available(self):
+            return True
+
+        def complete(self, messages, system="", max_tokens=None, temperature=None, tools=None):
+            self.seen.append([dict(m) for m in messages])
+            return LLMResponse(text="synthesis ok", model=self.model)
+
+    client = RecordingClient()
+    agents = [LLMAgent("lead", client, role="supervisor"), _agent("w1"), _agent("w2")]
+    res = Swarm("s", agents, build_topology("supervisor", supervisor="lead")).run("solve X")
+    assert res.ok()
+    assert len(client.seen) == 2  # one planning turn, one synthesis turn
+    synthesis = client.seen[-1][-1]["content"]
+    # Each worker contribution reaches the supervisor exactly once: the
+    # topology embeds the digest in the prompt, and the agent must not add it
+    # again on top.
+    assert synthesis.count("[w1#") == 1
+    assert synthesis.count("[w2#") == 1
 
 
 def test_debate_with_judge_returns_verdict():

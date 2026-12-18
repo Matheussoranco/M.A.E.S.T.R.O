@@ -5,12 +5,10 @@ from typing import Any
 from maestro.agents.base import Agent
 from maestro.agents.cli_agent import CLIAgent
 from maestro.agents.decision_agent import (
-    ChoiceQuestion,
     JevAgent,
     LayaAgent,
     LayaONNXAgent,
-    NoulQuestion,
-    ScoreQuestion,
+    normalize_questions,
 )
 from maestro.agents.external import isaac_agent, olivia_agent
 from maestro.agents.llm_agent import LLMAgent
@@ -44,29 +42,7 @@ def _provider_spec(agent_spec: dict, providers: dict[str, ProviderSpec], setting
 def _parse_questions(raw: object) -> dict[str, Any]:
     if not raw or not isinstance(raw, dict):
         return {}
-
-    result: dict[str, Any] = {}
-    for qid, qspec in raw.items():
-        if not isinstance(qspec, dict):
-            continue
-        qtype = qspec.get("type")
-        if qtype == "choice":
-            result[qid] = ChoiceQuestion(
-                instructions=qspec.get("instructions", ""),
-                criteria=qspec.get("criteria", {}),
-            )
-        elif qtype == "score":
-            result[qid] = ScoreQuestion(
-                instructions=qspec.get("instructions", ""),
-                criteria=qspec.get("criteria", []),
-            )
-        elif qtype == "noul":
-            result[qid] = NoulQuestion(
-                instructions=qspec.get("instructions", ""),
-                criteria=qspec.get("criteria"),
-                labels=qspec.get("labels"),
-            )
-    return result
+    return normalize_questions(raw)
 
 
 def build_agent(

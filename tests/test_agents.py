@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import sys
 
+import pytest
+
 from maestro.agents import CLIAgent, LLMAgent, MCPAgent, isaac_agent, olivia_agent
 from maestro.providers.base import EchoClient, LLMClient, LLMResponse
 from maestro.swarm.context import RunContext
@@ -93,7 +95,42 @@ def test_external_presets_build():
     olivia = olivia_agent()
     assert isaac.kind == "cli" and isaac.name == "isaac"
     assert olivia.kind == "cli" and olivia.name == "olivia"
-    assert isaac_agent(mode="mcp").kind == "mcp"
+    isaac_mcp = isaac_agent(mode="mcp")
+    assert isinstance(isaac_mcp, MCPAgent)
+    assert isaac_mcp.kind == "mcp"
+    # I.S.A.A.C.'s isaac_ask requires args["task"]; O.L.I.V.I.A.'s olivia_ask
+    # requires args["question"] (verified against both MCP tool schemas).
+    assert isaac_mcp.arg_key == "task"
+    olivia_mcp = olivia_agent(mode="mcp")
+    assert isinstance(olivia_mcp, MCPAgent)
+    assert olivia_mcp.arg_key == "question"
+
+
+def test_normalize_questions_rebuilds_dict_specs():
+    from maestro.agents.decision_agent import (
+        ChoiceQuestion,
+        NoulQuestion,
+        ScoreQuestion,
+        normalize_questions,
+    )
+
+    instance = ChoiceQuestion(instructions="Instance passes through")
+    raw = {
+        "c": {"type": "choice", "instructions": "Pick", "criteria": {"a": "A"}},
+        "s": {"type": "score", "instructions": "Rate", "criteria": ["low", "high"]},
+        "n": {"type": "noul", "instructions": "Check"},
+        "already": instance,
+    }
+    normalized = normalize_questions(raw)
+    assert isinstance(normalized["c"], ChoiceQuestion)
+    assert isinstance(normalized["s"], ScoreQuestion)
+    assert isinstance(normalized["n"], NoulQuestion)
+    assert normalized["already"] is instance
+    assert normalized["c"].criteria == {"a": "A"}
+    assert normalized["s"].criteria == ["low", "high"]
+
+    with pytest.raises(ValueError):
+        normalize_questions({"bad": {"type": "nope"}})
 
 
 def test_windows_cmd(monkeypatch):

@@ -37,13 +37,15 @@ def isaac_agent(
     s = settings or default_settings
     description = "I.S.A.A.C. — neuro-symbolic autonomous agent (ARC-AGI, program synthesis)."
     if mode == "mcp":
+        # I.S.A.A.C.'s isaac_ask tool requires args["task"] (its MCP schema
+        # marks "task" as the only required field); "question" would KeyError.
         return MCPAgent(
             name=name,
             role=role,
             description=description,
             server_cmd="isaac mcp-serve",
             tool="isaac_ask",
-            arg_key="question",
+            arg_key="task",
             timeout=timeout,
             cwd=cwd,
         )

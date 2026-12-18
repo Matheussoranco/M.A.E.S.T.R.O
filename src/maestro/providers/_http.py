@@ -50,7 +50,7 @@ def validate_url(url: str) -> None:
     except socket.gaierror as exc:
         raise ValueError(f"provider endpoint does not resolve: {exc}") from exc
     for info in infos:
-        address = ipaddress.ip_address(str(info[4][0]).split("%%", 1)[0])
+        address = ipaddress.ip_address(str(info[4][0]).split("%", 1)[0])
         address = getattr(address, "ipv4_mapped", None) or address
         if (
             address.is_multicast

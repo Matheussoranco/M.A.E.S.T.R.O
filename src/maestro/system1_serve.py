@@ -104,6 +104,12 @@ def _require_auth(api_key: str | None, authorization: str | None) -> None:
         raise HTTPException(status_code=403, detail="Invalid API key")
 
 
+def _answer_confidence(answer: Answer) -> float:
+    if isinstance(answer, NoulAnswer):
+        return answer.noul
+    return answer.confidence
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _orchestrator
@@ -132,7 +138,9 @@ async def health():
 
 
 @app.get("/v1/models")
-async def list_models():
+async def list_models(authorization: str | None = Header(None)):
+    api_key = os.environ.get("MAESTRO_SYSTEM1_API_KEY")
+    _require_auth(api_key, authorization)
     if not _orchestrator:
         raise HTTPException(status_code=503, detail="Swarm not loaded")
     agent = _orchestrator.swarm.agents[0]
@@ -180,6 +188,10 @@ def system_one(
             questions[qid] = qdict
 
     task = json.dumps(state, ensure_ascii=False) if not isinstance(state, str) else state
+    if request.head_max_len is not None and request.head_max_len > 0:
+        task = task[: request.head_max_len]
+    if request.max_len is not None and request.max_len > 0:
+        task = task[: request.max_len]
     tracer = Tracer()
     context = RunContext(
         task=task,
@@ -222,6 +234,13 @@ def system_one(
             )
         elif atype == "noul":
             answers[qid] = NoulAnswer(noul=ans.get("noul", 0.0))
+
+    if request.min_confidence is not None:
+        answers = {
+            qid: ans
+            for qid, ans in answers.items()
+            if _answer_confidence(ans) >= request.min_confidence
+        }
 
     usage = decision_data.get("usage") or {}
     model = decision_data.get("model", "maestro-system1")
