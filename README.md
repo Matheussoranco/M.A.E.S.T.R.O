@@ -1,6 +1,6 @@
 # M.A.E.S.T.R.O.
 
-[![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](SOFTWARE-LICENSE)
 
 **Multi-Agent Ensemble Swarm Task-Routing Orchestrator** — a provider-agnostic
 orchestrator that *instantiates and conducts agent swarms*, in the spirit of the
@@ -330,7 +330,7 @@ src/maestro/
 
 ## License
 
-Original project code is licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`).
+Original project code is licensed under the [GNU Affero General Public License v3.0 only](SOFTWARE-LICENSE) (`AGPL-3.0-only`).
 
 Copyright (c) 2025–2026 Matheus Pullig Soranço de Carvalho (Matheus Soranço).
 
