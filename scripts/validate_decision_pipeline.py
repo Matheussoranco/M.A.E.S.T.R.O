@@ -19,52 +19,52 @@ TEST_CASES = [
     {
         "prompt": "Write a Python function to parse JSON and handle missing keys gracefully",
         "expected": "coder",
-        "category": "code_generation"
+        "category": "code_generation",
     },
     {
         "prompt": "Debug this Python code: it raises KeyError when the API returns null",
         "expected": "coder",
-        "category": "debugging"
+        "category": "debugging",
     },
     {
         "prompt": "Research the latest developments in transformer architectures for LLMs",
         "expected": "researcher",
-        "category": "research"
+        "category": "research",
     },
     {
         "prompt": "Find and summarize academic papers on few-shot learning published in 2024",
         "expected": "researcher",
-        "category": "literature_review"
+        "category": "literature_review",
     },
     {
         "prompt": "Analyze this sales data CSV and compute monthly growth rates",
         "expected": "analyst",
-        "category": "data_analysis"
+        "category": "data_analysis",
     },
     {
         "prompt": "Create a dashboard showing user retention metrics with SQL queries",
         "expected": "analyst",
-        "category": "reporting"
+        "category": "reporting",
     },
     {
         "prompt": "Explain how photosynthesis works in simple terms",
         "expected": "general",
-        "category": "explanation"
+        "category": "explanation",
     },
     {
         "prompt": "What are the best practices for writing effective prompts for LLMs?",
         "expected": "general",
-        "category": "qa"
+        "category": "qa",
     },
     {
         "prompt": "Refactor this legacy JavaScript code to use modern ES6+ patterns",
         "expected": "coder",
-        "category": "refactoring"
+        "category": "refactoring",
     },
     {
         "prompt": "Compare the trade-offs between SQL and NoSQL databases for a logging system",
         "expected": "researcher",
-        "category": "analysis"
+        "category": "analysis",
     },
 ]
 
@@ -115,17 +115,19 @@ def run_routing_test(spec_path: str, test_cases: list[dict]) -> dict:
 
         print(f"[validate]   Routed to: {routed_agent} {status}")
 
-        results.append({
-            "test_num": i,
-            "category": category,
-            "prompt": prompt,
-            "expected": expected,
-            "routed_to": routed_agent,
-            "correct": is_correct,
-            "result_ok": result.ok(),
-            "final_output": result.final[:200] if result.final else "",
-            "trace_events": result.tracer.to_list() if result.tracer else [],
-        })
+        results.append(
+            {
+                "test_num": i,
+                "category": category,
+                "prompt": prompt,
+                "expected": expected,
+                "routed_to": routed_agent,
+                "correct": is_correct,
+                "result_ok": result.ok(),
+                "final_output": result.final[:200] if result.final else "",
+                "trace_events": result.tracer.to_list() if result.tracer else [],
+            }
+        )
 
         print()
 
