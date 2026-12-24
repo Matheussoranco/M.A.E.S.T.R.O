@@ -116,6 +116,8 @@ def _capture(monkeypatch, module, body: str) -> dict:
         seen["payload"] = payload
         return HttpResult(status=200, body=body)
 
+    if hasattr(module, "validate_url"):
+        monkeypatch.setattr(module, "validate_url", lambda url: None)
     monkeypatch.setattr(module, "post_json", fake_post)
     return seen
 

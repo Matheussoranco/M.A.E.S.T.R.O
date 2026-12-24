@@ -40,6 +40,7 @@ def _capture(monkeypatch, result: HttpResult) -> dict:
         seen["headers"] = headers
         return result
 
+    monkeypatch.setattr("maestro.providers.anthropic_provider.validate_url", lambda url: None)
     monkeypatch.setattr("maestro.providers.anthropic_provider.post_json", fake_post)
     return seen
 

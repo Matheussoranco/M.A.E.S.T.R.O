@@ -68,7 +68,6 @@ def _default_decision(body: dict) -> dict:
 
 @pytest.fixture
 def fake_jev():
-    """A real local HTTP server standing in for the Jev API."""
     received: list[dict] = []
     state: dict = {"responder": None}
 
@@ -128,7 +127,6 @@ def app(monkeypatch, fake_jev):
 
 
 def test_systemone_full_roundtrip(app, fake_jev):
-    """The whole chain for real: FastAPI -> orchestrator -> JevAgent -> HTTP -> back."""
     payload = {
         "state": "Customer says: I was charged twice. Refund one charge or I cancel.",
         "questions": QUESTIONS,

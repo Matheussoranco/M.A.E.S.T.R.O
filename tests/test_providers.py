@@ -48,6 +48,7 @@ def test_provider_options_reach_the_request_payload(monkeypatch):
         seen.update(payload)
         return HttpResult(status=200, body='{"choices": [{"message": {"content": "ok"}}]}')
 
+    monkeypatch.setattr("maestro.providers.openai_provider.validate_url", lambda url: None)
     monkeypatch.setattr("maestro.providers.openai_provider.post_json", fake_post)
     get_client(
         ProviderSpec(

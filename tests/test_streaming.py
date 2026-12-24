@@ -26,6 +26,8 @@ def _fake_stream(monkeypatch, module, lines, capture=None):
             capture["payload"] = payload
         yield from lines
 
+    if hasattr(module, "validate_url"):
+        monkeypatch.setattr(module, "validate_url", lambda url: None)
     monkeypatch.setattr(module, "stream_lines", fake)
 
 
@@ -153,6 +155,7 @@ def test_anthropic_stream_reports_transport_failure_as_a_terminal_event(monkeypa
         raise HttpStreamError("HTTP 500: upstream exploded")
         yield  # pragma: no cover - unreachable, makes this a generator
 
+    monkeypatch.setattr(anthropic_provider, "validate_url", lambda url: None)
     monkeypatch.setattr(anthropic_provider, "stream_lines", boom)
 
     events = list(anthropic_provider.AnthropicClient(api_key="k").complete_stream([]))
