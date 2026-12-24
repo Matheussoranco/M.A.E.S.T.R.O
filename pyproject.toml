@@ -11,7 +11,7 @@ requires-python = ">=3.10"
 license = "AGPL-3.0-only"
 authors = [{ name = "Matheus Soranzo", email = "matheussoranco@gmail.com" }]
 keywords = ["agents", "multi-agent", "swarm", "orchestration", "llm", "mcp", "local-llm"]
-license-files = ["SOFTWARE-LICENSE", "LICENSES/*"]
+license-files = ["LICENSE.md", "LICENSES/*"]
 
 # The core runtime is pure standard library — no required third-party deps.
 dependencies = []
